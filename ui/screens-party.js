@@ -956,8 +956,9 @@ function renderSubjectPicker(title, blurb, targetMode, iconName) {
     return;
   }
 
-  // One person means no decision to make.
-  if (ids.length === 1) {
+  // One person means no decision to make. Not for growth, which
+  // always lists "You" as well.
+  if (ids.length === 1 && targetMode !== "skilltree") {
     state.characterSubject = ids[0];
     state.skillTreeSubject = ids[0];
     state.mode = targetMode;
@@ -969,6 +970,7 @@ function renderSubjectPicker(title, blurb, targetMode, iconName) {
     handlers["pick:" + npcId] = () => {
       state.characterSubject = npcId;
       state.skillTreeSubject = npcId;
+      state.subjectViaPicker = targetMode;
       state.mode = targetMode;
       render();
     };
@@ -985,6 +987,7 @@ function renderSubjectPicker(title, blurb, targetMode, iconName) {
   if (targetMode === "skilltree") {
     handlers["pick:player"] = () => {
       state.skillTreeSubject = "player";
+      state.subjectViaPicker = "skilltree";
       state.mode = "skilltree";
       render();
     };

@@ -93,7 +93,7 @@ Object.assign(locations, {
     theme: "town", isCamp: true,
     description: "A salvaged hatch cover on two crates, with the camp drawn on it in charcoal and redrawn every time something goes up.",
     npcs: [],
-    actions: [{ label: "Order work", mode: "townhall" }],
+    actions: [{ label: "Town improvements", mode: "townhall" }],
     exits: []
   },
   tentLedger: {

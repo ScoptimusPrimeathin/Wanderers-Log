@@ -221,6 +221,12 @@ function absorbWithShields(state, key, dmg, log, t) {
 
 function applyStatus(state, key, statusName, amount, duration, targetResolve) {
   if (!state.combat.statuses[key]) state.combat.statuses[key] = [];
+  // Surefooted gear: a chance to shrug off being knocked out of
+  // the turn order (v116; the effect existed but did nothing).
+  if (statusName === "sluggish" && key.indexOf("ally:") === 0) {
+    const resist = getArmourEffect(state, key.slice(5), "sluggishResist");
+    if (resist > 0 && Math.random() < resist) return;
+  }
   // Resolve shortens how long a NEGATIVE status sticks — every 4
   // points of willpower trims a turn, floor of 1 so nothing cures
   // itself instantly.
@@ -960,6 +966,12 @@ function performSkill(state, actor, skillId, target, wasOrdered, chain) {
         // Armour skills worn by the TARGET soften the blow.
         if (t.npcId) {
           dmg -= getArmourEffect(state, t.npcId, "flatDamageReduction");
+          // Shock-Absorbing: the first hit this person takes each fight.
+          state.combat.hitTaken = state.combat.hitTaken || {};
+          if (!state.combat.hitTaken[t.npcId]) {
+            state.combat.hitTaken[t.npcId] = true;
+            dmg -= getArmourEffect(state, t.npcId, "firstHitReduction");
+          }
           if (t.hp / t.health <= 0.25) dmg -= getArmourEffect(state, t.npcId, "desperateDefense");
           dmg = Math.max(1, dmg);
         }

@@ -37,6 +37,8 @@ function renderTownHall() {
         body += bar("Progress", active.daysWorked, active.daysRequired, "", "hammer");
         chips += tag(`Building ${active.label}`, "accent", "hammer");
         active.workers.forEach((w) => chips += tag(npcs[w].name.split(" ")[0], "", "person"));
+        active.workers.filter((w) => isSick(state, w)).forEach((w) =>
+          chips += tag(`Paused: ${npcs[w].firstName || npcs[w].name} is ill`, "danger", "warning"));
       } else if (level < maxLevel) {
         // Only what it WILL BE and how long. Costs belong in the
         // preview — a list of every price is noise when you're

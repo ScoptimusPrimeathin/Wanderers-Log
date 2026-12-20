@@ -22,29 +22,29 @@ const armourSkills = {
   // ---------- DEFENSIVE ----------
   ironbacked: {
     id: "ironbacked", maxLevel: 3, name: "Ironbacked",
-    description: "Takes noticeably less from a heavy blow.",
+    description: "Takes 1 less damage from every hit, per piece worn (up to 3 pieces).",
     effects: { flatDamageReduction: 1 }
   },
   shockAbsorbing: {
     id: "shockAbsorbing", maxLevel: 2, name: "Shock-Absorbing",
-    description: "The first hit each fight lands soft.",
+    description: "The first hit this person takes in each fight does 4 less damage, per piece worn (up to 2 pieces).",
     effects: { firstHitReduction: 4 }
   },
   lastStand: {
     id: "lastStand", maxLevel: 3, name: "Last Stand",
-    description: "Below a quarter health, defense climbs sharply.",
+    description: "Below a quarter of their health, takes 4 less damage from every hit, per piece worn (up to 3 pieces).",
     effects: { desperateDefense: 4 }
   },
 
   // ---------- OFFENSIVE ----------
   ashbound: {
     id: "ashbound", maxLevel: 3, name: "Ashbound",
-    description: "Hits harder the worse things get.",
+    description: "Below half their health, +3 Strength on attacks, per piece worn (up to 3 pieces).",
     effects: { woundedStrength: 3 }
   },
   keenLined: {
     id: "keenLined", name: "Keen-Lined",
-    description: "Damage lands closer to its top end.",
+    description: "+3 Accuracy, per piece worn (up to 3 pieces).",
     effects: { accuracyBonus: 3 }, maxLevel: 3
   },
 
@@ -52,12 +52,12 @@ const armourSkills = {
   // 5%. Three pieces is +15%. `maxLevel` stops it running away.
   focusUp: {
     id: "focusUp", name: "Focus Up",
-    description: "Every piece sharpens the eye a little further.",
+    description: "+5% Accuracy, per piece worn (up to 5 pieces).",
     effects: { accuracyPercent: 0.05 }, maxLevel: 5
   },
   bloodedge: {
     id: "bloodedge", name: "Bloodedge",
-    description: "Each piece bites a little deeper.",
+    description: "+4% Strength on attacks, per piece worn (up to 5 pieces).",
     effects: { damagePercent: 0.04 }, maxLevel: 5
   },
 
@@ -66,27 +66,27 @@ const armourSkills = {
   // choice from being a pure damage calculation.
   deepPocketed: {
     id: "deepPocketed", maxLevel: 3, name: "Deep-Pocketed",
-    description: "Room for one more thing in the pack.",
+    description: "+1 slot in the expedition pack, per piece worn (up to 3 pieces).",
     effects: { packSlots: 1 }
   },
   warmLined: {
     id: "warmLined", maxLevel: 2, name: "Warm-Lined",
-    description: "The lightless places bite less. Cohesion frays slower.",
+    description: "In dark places that drain Cohesion each step, drains 1 less per step, per piece (up to 2). The best-equipped person in the party counts.",
     effects: { cohesionDrainResist: 1 }
   },
   quietSoled: {
     id: "quietSoled", maxLevel: 3, name: "Quiet-Soled",
-    description: "Fewer things notice you moving.",
+    description: "Ambush chance in the dungeon is 15% lower, per piece worn (up to 3 pieces). The best-equipped person in the party counts.",
     effects: { ambushResist: 0.15 }
   },
   surefooted: {
     id: "surefooted", maxLevel: 2, name: "Surefooted",
-    description: "Harder to knock out of the turn order.",
-    effects: { sluggishResist: 2 }
+    description: "25% chance to shrug off being knocked out of the turn order, per piece worn (up to 2 pieces).",
+    effects: { sluggishResist: 0.25 }
   },
   wellFitted: {
     id: "wellFitted", maxLevel: 3, name: "Well-Fitted",
-    description: "Nothing catches or chafes. Recovers better overnight.",
+    description: "+2 to the party's overnight rest, per piece worn (up to 3 pieces). The best-equipped person in the colony counts.",
     effects: { restBonus: 2 }
   },
   // ---------- WORK ----------
@@ -103,33 +103,33 @@ const armourSkills = {
 
   wellWorn: {
     id: "wellWorn", maxLevel: 3, name: "Well-Worn",
-    description: "Broken in over long shifts. Colony projects come together faster.",
+    description: "Colony projects this person works on gain 1 extra day of progress each day, per piece worn (up to 3 pieces).",
     effects: { projectSpeed: 1 }
   },
   steadyApron: {
     id: "steadyApron", maxLevel: 3, name: "Steady Apron",
-    description: "Nothing catches, nothing slips. Crafting goes wrong less often.",
+    description: "Crafting is 4% less likely to come out warped, per piece worn (up to 3 pieces).",
     effects: { warpResist: 0.04 }
   },
   measuredCut: {
     id: "measuredCut", maxLevel: 3, name: "Measured Cut",
-    description: "Wastes less of what it's given. Some materials survive the work.",
+    description: "15% chance per material to get it back after crafting, per piece worn (up to 3 pieces).",
     effects: { materialRecovery: 0.15 }
   },
   patientHands: {
     id: "patientHands", maxLevel: 2, name: "Patient Hands",
-    description: "Commissioned work finishes ahead of the promised day.",
+    description: "Commissions this person takes on gain 1 extra day of progress each day, per piece worn (up to 2 pieces).",
     effects: { commissionSpeed: 1 }
   },
   scholarsSleeves: {
     id: "scholarsSleeves", maxLevel: 2, name: "Scholar's Sleeves",
-    description: "Ink doesn't smear and pages stay flat. Tomes are written sooner.",
+    description: "Tomes this person writes gain 1 extra day of progress each day, per piece worn (up to 2 pieces).",
     effects: { writingSpeed: 1 }
   },
 
   gatherersEye: {
     id: "gatherersEye", maxLevel: 3, name: "Gatherer's Eye",
-    description: "Comes back from a work site with more.",
+    description: "+2 resources from every work-site gather, per piece worn (up to 3 pieces). The best-equipped person in the colony counts.",
     effects: { gatherBonus: 2 }
   }
 

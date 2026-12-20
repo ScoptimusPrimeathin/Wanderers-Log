@@ -78,6 +78,13 @@ const conversationContexts = {
     label: "Somebody's ill",
     test: (c) => c.someoneSick
   },
+  // The speaker is the one who's ill. No lines use it yet; a
+  // writing round can add them with when: ["selfSick"].
+  selfSick: {
+    weight: 6,
+    label: "They're ill",
+    test: (c) => c.selfSick
+  },
   foodShort: {
     weight: 5,
     label: "Food is running out",

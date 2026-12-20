@@ -260,6 +260,9 @@ registerNewDayHook((state) => {
     // doesn't count. Same principle as commissions.
     const someoneWasOut = p.workers.some((npcId) => state.tookOutToday.indexOf(npcId) !== -1);
     if (someoneWasOut) return;
+    // Nor does a day when the worker is ill (v116: sickness said it
+    // blocked work, but projects carried on regardless).
+    if (p.workers.some((npcId) => isSick(state, npcId))) return;
 
     // Well-Worn gear on the CREW shortens the build. Counted
     // once per project from the best-equipped worker, so gearing

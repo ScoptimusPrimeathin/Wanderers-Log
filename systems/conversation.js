@@ -44,6 +44,7 @@ function buildConversationContext(state, npcId) {
       ? state.day - state.lastArrivalDay : null,
 
     selfInjured: injured.indexOf(npcId) !== -1,
+    selfSick: sick.indexOf(npcId) !== -1,
     selfWasOut: (state.tookOutToday || []).indexOf(npcId) !== -1,
     selfBirthday: isBirthday(state, npcId),
 

@@ -241,9 +241,19 @@ function renderDungeon() {
     const destId = visibleExits[direction];
     const seen = getKnowledge(state, state.run.dungeonId).roomsSeen[destId];
     handlers["go:" + direction] = () => moveToRoom(destId);
+    // The label comes from where the room actually sits on the map,
+    // not from the key it was authored under: several were written
+    // as "west" for a room drawn to the south (v116).
+    const rooms = getFloor(state, state.run.dungeonId).rooms || dungeons[state.run.dungeonId].rooms;
+    const dest = rooms[destId];
+    let label = direction;
+    if (dest && direction !== "up" && direction !== "down" && dest.x !== undefined && room.x !== undefined) {
+      const dx = dest.x - room.x, dy = dest.y - room.y;
+      label = ((dy < 0 ? "north" : dy > 0 ? "south" : "") + (dx > 0 ? "east" : dx < 0 ? "west" : "")) || direction;
+    }
     return `<div class="card available" data-action="go:${direction}">
       <div class="card-head">
-        <span class="card-title">${icon("arrowRight")}${esc(direction)}</span>
+        <span class="card-title">${icon("arrowRight")}${esc(label)}</span>
         <span class="card-meta">${seen ? esc(dungeons[state.run.dungeonId].rooms[destId].name) : "unexplored"}</span>
       </div>
     </div>`;

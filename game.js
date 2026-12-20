@@ -370,6 +370,23 @@ const BACK_TO = {
   gatherStone: "explore", gatherWood: "explore"
 };
 
+// FUNCTION: getOpenInnerView
+// Returns a function that closes the detail view open inside the
+// current screen, or null when the screen is at its top level.
+function getOpenInnerView() {
+  const m = state.mode;
+  if (m === "crafting" && state.craftDetail) return () => { state.craftDetail = null; };
+  if (m === "armour" && state.equipSlotOpen) return () => { state.equipSlotOpen = null; };
+  if (m === "townhall" && state.projectPreview && !(state.returnTo && state.returnTo.townhall)) return () => { state.projectPreview = null; };
+  if (m === "muster" && state.destinationPreview) return () => { state.destinationPreview = null; };
+  if (m === "muster" && state.musterStage) return () => { state.musterStage = null; };
+  if (m === "classchange" && state.classChangeSubject) return () => { state.classChangeSubject = null; };
+  if (m === "skilltree" && state.skillTreeSubject && state.subjectViaPicker === "skilltree") {
+    return () => { state.skillTreeSubject = null; state.selectedNode = null; state.subjectViaPicker = null; };
+  }
+  return null;
+}
+
 // FUNCTION: updateLeaveSlot
 // The fixed slot at the right of the nav row. It is always the
 // same button in the same place: "leave this container." What it
@@ -393,7 +410,12 @@ function updateLeaveSlot(screenLeave) {
   } else if (((state.returnTo || {})[state.mode] || BACK_TO[state.mode]) && !locked) {
     const to = (state.returnTo || {})[state.mode] || BACK_TO[state.mode];
     dest = SCREEN_TITLES[to] || to;
-    action = () => {
+    // A detail open INSIDE this screen (a recipe, a slot, a
+    // project, a chosen person) closes first, so Back goes one
+    // step, not two (v116).
+    const inner = getOpenInnerView();
+    if (inner) { dest = "previous"; action = () => { inner(); render(); }; }
+    else action = () => {
       state.equipSlotOpen = null; state.craftDetail = null;
       state.projectPreview = null; state.destinationPreview = null;
       if (state.returnTo) delete state.returnTo[state.mode];
@@ -620,7 +642,13 @@ function paintButtons(choiceEls) {
   // a long or wordy list stacks. The heuristic is deliberate:
   // screens don't declare it, so nothing can forget.
   const labelOf = (b) => ((b.dataset && b.dataset.label) || b.textContent || "").replace(/\u23F1/g, "").trim();
-  const asRow = painted.length > 0 && painted.length <= 4 && painted.every((b) => labelOf(b).length <= 16 && !b.querySelector(".btn-meta"));
+  // v116: the budget per label shrinks as the row fills (a phone
+  // row holds about 34 characters beside the leave slot), so labels
+  // are never cut to "Attac...". Talking to someone always stacks,
+  // so every person's menu looks the same.
+  const perLabel = Math.floor(34 / Math.max(1, painted.length));
+  const asRow = state.mode !== "dialogue" && painted.length > 0 && painted.length <= 4
+    && painted.every((b) => labelOf(b).length <= perLabel && !b.querySelector(".btn-meta"));
   if (choicesEl.classList) choicesEl.classList.toggle("row", asRow);
   updateLeaveSlot(screenLeave);
 }
@@ -1048,20 +1076,9 @@ function renderExplore() {
     };
     actionTiles.push({ label: action.label, icon: "hammer", action: "action:custom" + i, hot: true });
   });
-  // Standing at a building: its own next upgrade, previewed here,
-  // ordered here. The tent still shows everything.
-  if (buildings[loc.id] && !siteProject && typeof canStartProject === "function") {
-    const nextLvl = getBuildingLevel(state, loc.id) + 1;
-    const info = buildings[loc.id];
-    if (info.levelNames && info.levelNames[nextLvl]) {
-      handlers["action:upgradeHere"] = () => {
-        state.projectPreview = { buildingId: loc.id, kind: "level" };
-        state.returnTo = state.returnTo || {}; state.returnTo.townhall = "explore";
-        state.mode = "townhall"; render();
-      };
-      actionTiles.push({ label: "Improve: " + info.levelNames[nextLvl], icon: "hammer", action: "action:upgradeHere", hot: canStartProject(state, loc.id, "level").ok });
-    }
-  }
+  // Upgrades are ordered only from the Command Tent ("Town
+  // improvements"), not from an "Improve" tile at every building
+  // (removed in v116 at Scott's request).
   if (actionTiles.length > 0) html += panel("Here you can", actionGrid(actionTiles), "star");
   if (actionCards) html += panel("", actionCards, "warning", "danger");
 
@@ -1217,8 +1234,15 @@ function renderDialogue() {
   // commission board) is detected, not declared twice.
   if (state.dialogue.node === "start" && !state.dialogue.customStart) {
     const line = pickContextualLine(state, npc.id, "idle");
-    const opener = line ? line.text
+    let opener = line ? line.text
       : (npc.talkPools ? pickTalkLine(state, npc.id) : "\"Mm.\"");
+    // Say plainly when someone is ill and what it means, until
+    // they have their own lines for it (context selfSick).
+    if (typeof isSick === "function" && isSick(state, npc.id)) {
+      const left = state.npcStatus[npc.id].until - state.day;
+      const subj = { "he/him": "He", "she/her": "She" }[npc.pronouns] || "They";
+      opener += `\n\n${npc.firstName || npc.name} is ill and resting, ${describeRecoveryTime(state, left)}. ${subj} can't work or go on expeditions until then, and any work ${subj.toLowerCase()} ${subj === "They" ? "were" : "was"} doing is paused.`;
+    }
 
     const buttons = [];
 

@@ -392,11 +392,18 @@ function renderCombat() {
   if (who) {
     const living = c.enemies.filter((e) => e.hp > 0);
     const first = living[0];
-    if (first) {
+    if (first && living.length === 1) {
       buttons.push(makeChoiceButton(`Attack ${first.name.split(" ")[0]}`, () => {
         issueOrder(state, who.npcId, "strike", "enemy:" + first.index);
         c.recent = []; advanceCombat(state);
         saveToLocalStorage(); render();
+      }, "primary"));
+    } else if (first) {
+      // More than one enemy: choose who to hit (v116; it used to
+      // always hit the first one).
+      buttons.push(makeChoiceButton("Attack", () => {
+        c.uiActor = who.npcId; c.uiSkill = "strike"; c.uiItem = null;
+        c.uiStage = "chooseTarget"; render();
       }, "primary"));
     }
     buttons.push(makeChoiceButton("Skills & items", () => {
@@ -738,7 +745,11 @@ function renderChooseTarget() {
   }).join("");
 
   html += panel("Choose a target", cards, "arrowRight");
-  buttons.push();
+  buttons.push(makeChoiceButton("Back", () => {
+    c.uiStage = c.uiSkill === "strike" && !c.uiItem ? "overview" : "chooseSkill";
+    if (c.uiStage === "overview") { c.uiActor = null; c.uiSkill = null; }
+    render();
+  }, "subtle"));
   setSceneHtml(html, buttons, handlers);
 }
 
@@ -752,14 +763,19 @@ function renderCombatResult() {
   const escaped = result.outcome === "escaped";
   const handlers = {};
 
+  // Four different endings, four different screens (v116): a
+  // retreat and a party wipe used to share "Driven back".
+  const fled = result.outcome === "fled";
   const heading = victory ? "The field is yours"
     : escaped ? "It got away"
-    : "Driven back";
+    : fled ? "You got out"
+    : "The party fell";
 
   let html = panel(heading,
     prose(victory ? "Whatever was here, it isn't standing."
       : escaped ? "Gone before anyone could close the distance."
-      : "You pull back with what's left of the party."),
+      : fled ? "You called the retreat and it held. The party is clear of the fight and still in the field, but whatever you ran from is still here. Cohesion dropped by 8."
+      : "Nobody was left standing. You dragged everyone back to camp. The expedition is over, it is night, and everyone who went is down to nothing and needs rest. Cohesion dropped by 20."),
     victory ? "star" : escaped ? "eye" : "warning",
     victory ? "accent" : escaped ? "" : "danger");
 
