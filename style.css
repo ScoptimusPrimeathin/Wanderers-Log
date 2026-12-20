@@ -1,0 +1,2986 @@
+/* ===========================================================
+   WANDERER'S LOG — visual theme
+   ===========================================================
+   Storybook-RPG rather than generic text adventure: framed
+   panels, a real status bar, HP bars drawn in CSS, and buttons
+   colored by what they DO so options are readable at a glance.
+
+   Colors shift by location via ".theme-___" classes on #game.
+   Everything reads from CSS variables, which is what lets the
+   whole page re-skin when you move between zones.
+
+   Sized for phone first — nothing here depends on hover, and
+   tap targets stay comfortably large.
+   =========================================================== */
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; }
+
+/* ---------- THEMES ---------- */
+
+.theme-town {
+  --bg: #f3e6c4; --bg-panel: #eadfbb; --bg-raised: #e2d3a8;
+  --ink: #40301f; --ink-soft: #7a6248;
+  --accent: #a8482f; --accent-soft: #6f8a54;
+  --border: #c2a068; --border-strong: #a4834b;
+  --danger: #8f3222; --positive: #4f7040;
+}
+.theme-forest {
+  --bg: #1a2620; --bg-panel: #21302479; --bg-raised: #2a3a2c;
+  --ink: #e9edda; --ink-soft: #a8b899;
+  --accent: #9dc063; --accent-soft: #d9b354;
+  --border: #3a4f38; --border-strong: #55704f;
+  --danger: #c25e4a; --positive: #9dc063;
+}
+.theme-menu {
+  /* Cool slate, deliberately unlike any in-world zone — the
+     menu reads as "outside the world" rather than another place
+     in it, closer to a game's system menu than its content. */
+  --bg: #1c2128; --bg-panel: #262c35; --bg-raised: #2f363f;
+  --ink: #e4e8ee; --ink-soft: #8b95a3;
+  --accent: #5b9dd9; --accent-soft: #d9a25b;
+  --border: #3a4250; --border-strong: #4d5768;
+  --danger: #d9645b; --positive: #5bd98f;
+}
+
+.theme-dungeon {
+  --bg: #1d1728; --bg-panel: #261e33; --bg-raised: #2f2540;
+  --ink: #e6dcf0; --ink-soft: #b0a0c4;
+  --accent: #a878dd; --accent-soft: #d98a3d;
+  --border: #443456; --border-strong: #5d4a73;
+  --danger: #c9614f; --positive: #7fae66;
+}
+
+/* ---------- LAYOUT ---------- */
+
+#game {
+  display: flex; flex-direction: column; height: 100vh;
+  background: var(--bg); color: var(--ink);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  transition: background-color 0.6s ease, color 0.6s ease;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- STATUS BAR ---------- */
+
+#statusbar {
+  display: flex; justify-content: space-around; align-items: stretch;
+  padding: 6px 8px; gap: 6px;
+  background: var(--bg-raised);
+  border-bottom: 2px solid var(--border-strong);
+  transition: background-color 0.6s ease, border-color 0.6s ease;
+}
+.stat-block {
+  flex: 1; padding: 4px 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.stat-block { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+.stat-label {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--ink-soft); transition: color 0.6s ease;
+}
+.stat-value {
+  font-size: 15px; font-weight: 600; color: var(--ink);
+  font-variant-numeric: tabular-nums; transition: color 0.6s ease;
+}
+
+/* ---------- PARTY BAR (field only) ---------- */
+
+#party-bar {
+  display: none; /* JS switches this on only when you have people with you */
+  gap: 8px; padding: 8px 12px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+#party-bar.active { display: flex; }
+
+.party-chip {
+  flex: 1 1 0; min-width: 88px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 5px; padding: 6px 8px;
+}
+.party-chip-name {
+  font-size: 11px; font-weight: 600; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.party-chip-role { font-size: 9px; color: var(--ink-soft); margin-bottom: 4px; }
+
+/* HP bar drawn purely in CSS — no images, stays offline-safe */
+.hp-track {
+  height: 5px; background: var(--bg); border-radius: 3px;
+  overflow: hidden; border: 1px solid var(--border);
+}
+.hp-fill { height: 100%; background: var(--positive); transition: width 0.3s ease; }
+.hp-fill.hurt { background: var(--accent-soft); }
+.hp-fill.critical { background: var(--danger); }
+.hp-text { font-size: 9px; color: var(--ink-soft); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ---------- SCENE ---------- */
+
+#scene {
+  flex: 1; overflow-y: auto; padding: 18px 16px 24px;
+  max-width: 660px; margin: 0 auto; width: 100%;
+}
+
+#location-name {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em;
+  color: var(--ink-soft); text-align: center; margin-bottom: 2px;
+  transition: color 0.6s ease;
+}
+
+#scene-ornament {
+  text-align: center; font-size: 18px; color: var(--accent);
+  margin-bottom: 12px; transition: color 0.6s ease;
+}
+
+#scene-text {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  line-height: 1.6; font-size: 15px; white-space: pre-wrap;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: 3px; padding: 14px 16px; margin: 0;
+  box-shadow: inset 0 0 24px rgba(0,0,0,0.07);
+  transition: background-color 0.6s ease, border-color 0.6s ease;
+}
+
+/* Uppercase section headers inside scene text read as panel
+   labels, matching the reference layouts. */
+#scene-text { --unused: 0; }
+
+/* ---------- CHOICE BUTTONS ---------- */
+
+#choices { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+
+.choice-btn {
+  background: linear-gradient(to bottom, var(--bg-panel), var(--bg-raised));
+  color: var(--ink);
+  border: 1px solid var(--border); border-left: 4px solid var(--border-strong);
+  border-radius: 3px; padding: 12px 14px;
+  font-size: 15px; text-align: left;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  transition: background-color 0.12s ease, border-color 0.6s ease;
+}
+.choice-btn:active { background: var(--bg-raised); }
+
+/* Variants — color tells you what a button DOES before reading it.
+   Assigned automatically in makeChoiceButton by label, or
+   explicitly where it matters. */
+.choice-btn.primary { border-left-color: var(--accent); font-weight: 600; }
+.choice-btn.danger  { border-left-color: var(--danger); color: var(--danger); }
+.choice-btn.subtle  { color: var(--ink-soft); border-left-color: var(--border); font-size: 14px; }
+.choice-btn.positive{ border-left-color: var(--positive); }
+.choice-btn.disabled{ opacity: 0.45; }
+
+/* ---------- TOOLBAR / MENU ---------- */
+
+#toolbar {
+  display: flex; gap: 8px; padding: 8px 12px;
+  background: var(--bg-panel);
+  border-top: 2px solid var(--border-strong);
+  transition: background-color 0.6s ease, border-color 0.6s ease;
+}
+.menu-button {
+  flex: 1; background: var(--bg-raised); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: 4px;
+  padding: 11px; font-size: 14px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+.menu-button:active { background: var(--border); }
+
+/* ---------- COMBAT EMPHASIS ---------- */
+/* In a fight the scene panel carries more weight — it's the
+   board state, not narration. */
+#game.in-combat #scene-text {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 1.55;
+  border-top-color: var(--danger);
+}
+#game.in-combat #scene { padding-top: 12px; }
+
+
+/* ===========================================================
+   PANEL / CARD REFINEMENTS
+   Denser, more "game UI" than plain prose: framed sections,
+   a heavier status bar, and action buttons that carry their
+   cost and effect as secondary text rather than cramming it
+   into the label.
+   =========================================================== */
+
+/* Heavier status bar with dividers between stat blocks */
+#statusbar {
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.18);
+  padding: 7px 10px;
+}
+.stat-block {
+  flex: 1; padding: 0 6px;
+  border-right: 1px solid var(--border);
+}
+.stat-block:last-child { border-right: none; }
+.stat-value { font-size: 16px; letter-spacing: 0.02em; }
+
+/* Scene panel gets a header rule and inset feel */
+#scene-text {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  font-size: 15.5px;
+}
+
+/* Section headings inside scene text, written as ALL CAPS lines */
+#location-name {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+/* Card-style choice buttons: title line plus a muted meta line */
+.choice-btn {
+  position: relative;
+  padding: 12px 13px 12px 15px;
+  line-height: 1.35;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.12);
+}
+.choice-btn .btn-title { display: block; font-size: 15px; }
+.choice-btn .btn-meta {
+  display: block; font-size: 11.5px; color: var(--ink-soft);
+  margin-top: 3px; letter-spacing: 0.02em;
+}
+.choice-btn.primary .btn-title { font-weight: 600; }
+
+/* Cost badge, right-aligned like the reference action cards */
+.choice-btn .btn-badge {
+  position: absolute; right: 11px; top: 11px;
+  font-size: 11px; font-weight: 600;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px; padding: 1px 6px;
+}
+
+/* Party chips read as small unit cards */
+.party-chip {
+  box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+  border-left: 3px solid var(--accent);
+}
+
+/* Toolbar menu button feels like a real UI control */
+.menu-button { box-shadow: 0 1px 0 rgba(0,0,0,0.15); letter-spacing: 0.1em; }
+
+/* ===========================================================
+   COMPONENT LAYER
+   ===========================================================
+   Everything below styles the builders in ui.js. The goal is
+   that a dense screen (a skill tree, a combat log) reads as
+   distinct blocks rather than one wall of text.
+   =========================================================== */
+
+/* Scene container now holds structured HTML, so the panel
+   framing moves onto the individual panels instead. */
+#scene-text.structured {
+  background: none; border: none; box-shadow: none;
+  padding: 0; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  white-space: normal;
+}
+
+.icon {
+  width: 13px; height: 13px; flex: none;
+  vertical-align: -2px; margin-right: 5px;
+}
+.icon.danger { color: var(--danger); }
+.icon.positive { color: var(--positive); }
+.icon.accent { color: var(--accent); }
+
+/* ---------- PANELS ---------- */
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.panel.accent { border-color: var(--accent); }
+.panel.danger { border-color: var(--danger); }
+
+.panel-head {
+  display: flex; align-items: center;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 11px;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+.panel.accent .panel-head { color: var(--accent); }
+.panel.danger .panel-head { color: var(--danger); }
+
+.panel-body { padding: 11px; }
+.panel-body > *:last-child { margin-bottom: 0; }
+
+/* ---------- PROSE ---------- */
+
+.prose {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 15px; line-height: 1.62; margin: 0 0 10px;
+  white-space: pre-wrap; color: var(--ink);
+}
+
+/* ---------- BARS ---------- */
+
+.bar-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px; font-size: 12px;
+}
+.bar-row:last-child { margin-bottom: 0; }
+.bar-label {
+  display: flex; align-items: center;
+  min-width: 74px; color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bar-track {
+  flex: 1; height: 9px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 5px; overflow: hidden;
+}
+.bar-fill { height: 100%; transition: width 0.35s ease; background: var(--accent); }
+.bar-fill.ok { background: var(--positive); }
+.bar-fill.hurt { background: var(--accent-soft); }
+.bar-fill.critical { background: var(--danger); }
+.bar-value {
+  min-width: 46px; text-align: right;
+  font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink);
+}
+.bar-max { color: var(--ink-soft); font-weight: 400; }
+
+/* ---------- STAT ROWS & KEY-VALUE GRIDS ---------- */
+
+.stat-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0; font-size: 13px;
+  border-bottom: 1px dashed var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-row-label { display: flex; align-items: center; color: var(--ink-soft); }
+.stat-row-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-row.danger .stat-row-value { color: var(--danger); }
+.stat-row.positive .stat-row-value { color: var(--positive); }
+
+.kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+.kv {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; padding: 3px 0;
+}
+.kv-k { display: flex; align-items: center; color: var(--ink-soft); }
+.kv-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- TAGS ---------- */
+
+.tag {
+  display: inline-flex; align-items: center;
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  padding: 3px 7px; margin: 0 4px 4px 0;
+  border: 1px solid var(--border); border-radius: 3px;
+  background: var(--bg-raised); color: var(--ink-soft);
+}
+.tag.positive { color: var(--positive); border-color: var(--positive); }
+.tag.danger { color: var(--danger); border-color: var(--danger); }
+.tag.accent { color: var(--accent); border-color: var(--accent); }
+.tag .icon { width: 10px; height: 10px; margin-right: 3px; }
+
+/* ---------- CARDS ---------- */
+
+.card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 3px;
+  padding: 9px 11px; margin-bottom: 8px;
+}
+.card:last-child { margin-bottom: 0; }
+.card.learned { border-left-color: var(--positive); }
+.card.available { border-left-color: var(--accent); }
+.card.locked { opacity: 0.55; }
+.card.hostile { border-left-color: var(--danger); }
+
+.card-head {
+  display: flex; justify-content: space-between;
+  align-items: baseline; gap: 8px;
+}
+.card-title {
+  display: flex; align-items: center;
+  font-size: 14px; font-weight: 600; color: var(--ink);
+}
+.card-meta {
+  font-size: 11px; color: var(--ink-soft);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.card-body {
+  font-size: 12.5px; line-height: 1.5;
+  color: var(--ink-soft); margin-top: 5px;
+}
+.card-foot { margin-top: 7px; }
+
+/* ---------- COMBAT LOG ---------- */
+
+.log-line {
+  font-size: 12.5px; line-height: 1.45;
+  padding: 4px 0 4px 9px; margin-bottom: 1px;
+  border-left: 2px solid var(--border);
+  color: var(--ink-soft);
+}
+.log-line.damage { border-left-color: var(--danger); color: var(--ink); }
+.log-line.heal { border-left-color: var(--positive); color: var(--ink); }
+.log-line.down { border-left-color: var(--danger); color: var(--danger); font-weight: 600; }
+.log-line.note { border-left-color: var(--accent); font-style: italic; }
+.log-line.reward { border-left-color: var(--accent-soft); color: var(--ink); font-weight: 600; }
+
+/* ---------- TURN ORDER STRIP ---------- */
+
+.turn-strip {
+  display: flex; align-items: center; gap: 4px;
+  overflow-x: auto; padding: 2px 0;
+}
+.turn-pip {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  padding: 4px 8px; border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg); white-space: nowrap;
+}
+.turn-pip.ally { border-color: var(--positive); color: var(--ink); }
+.turn-pip.enemy { border-color: var(--danger); color: var(--danger); }
+.turn-pip.slowed { opacity: 0.6; border-style: dashed; }
+.turn-sep { color: var(--ink-soft); font-size: 10px; flex: none; }
+
+/* ===========================================================
+   SKILL TREE
+   ===========================================================
+   Nodes are absolutely positioned from coordinates computed in
+   systems/skilltree.js, with connector lines drawn as an SVG
+   layer underneath. Nothing is hardcoded — re-link a node in
+   the data and the layout and its wiring both re-solve.
+   =========================================================== */
+
+/* Wide trees scroll horizontally rather than squashing, which
+   keeps nodes tappable on a phone. */
+.tree-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 6px;
+}
+
+.tree-canvas { position: relative; margin: 0 auto; }
+
+.tree-edges {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+.tree-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.6;
+  opacity: 0.5;
+}
+/* An edge from something you HAVE learned reads as live wiring;
+   one between two learned nodes is fully lit. */
+.tree-edge.open { opacity: 0.8; stroke: var(--accent); }
+.tree-edge.done { opacity: 1; stroke: var(--positive); stroke-width: 2.5; }
+
+.tree-node {
+  position: absolute;
+  width: 84px; height: 62px;
+  padding: 7px 4px 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tree-node:active { background: var(--bg-raised); }
+
+.tree-node-icon { margin-bottom: 2px; line-height: 1; }
+.tree-node-icon .icon { width: 18px; height: 18px; margin: 0; }
+
+.tree-node-name {
+  font-size: 9.5px; line-height: 1.2; font-weight: 600;
+  color: var(--ink-soft);
+  overflow: hidden; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+
+.tree-node-cost {
+  position: absolute; top: -7px; right: -7px;
+  min-width: 18px; height: 18px; line-height: 16px;
+  font-size: 10px; font-weight: 700;
+  border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--bg-raised); color: var(--ink-soft);
+}
+
+/* State colouring — the tree is scannable by color alone. */
+.tree-node.owned {
+  border-color: var(--positive);
+  background: var(--bg-raised);
+}
+.tree-node.owned .tree-node-icon .icon,
+.tree-node.owned .tree-node-name { color: var(--positive); }
+.tree-node.owned .tree-node-cost { border-color: var(--positive); color: var(--positive); }
+
+.tree-node.open { border-color: var(--accent); }
+.tree-node.open .tree-node-icon .icon { color: var(--accent); }
+.tree-node.open .tree-node-name { color: var(--ink); }
+.tree-node.open .tree-node-cost { border-color: var(--accent); color: var(--accent); }
+
+.tree-node.shut { opacity: 0.4; }
+
+.tree-node.selected {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-color: var(--accent);
+  z-index: 2;
+}
+
+/* ---------- IN-PANEL TAPPABLES ---------- */
+/* Cards and rows that respond to a tap get an affordance, so
+   it's clear they aren't just readouts. */
+[data-action] { cursor: pointer; }
+.card[data-action] { border-right: 3px solid var(--border-strong); }
+.card[data-action]:active { background: var(--bg-panel); }
+
+/* ---------- TRAIT VARIANTS ---------- */
+/* Unique, permanent, and temporary traits are visually distinct
+   tiers, not just a color swap — matching how differently
+   "permanent" they actually are. */
+
+.tag.unique-trait {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.tag.unique-trait .icon { color: var(--bg); }
+
+.tag.temp-trait {
+  border-style: dashed;
+  background: none;
+}
+
+/* ---------- TUTORIAL HINT ---------- */
+.tutorial-hint {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin: 4px 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+.tutorial-hint .icon { margin: 0; }
+
+/* ---------- DUNGEON MAP ---------- */
+/* Auto-filling grid map. Cells come from each room's x/y in
+   data/dungeons.js, so a new layout needs no CSS changes. */
+.dungeon-map {
+  display: grid; gap: 3px;
+  margin-bottom: 10px;
+  justify-content: center;
+}
+.map-cell {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 3px;
+  font-size: 11px; font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-soft);
+}
+.map-cell.empty { border: none; background: none; }
+.map-cell.unseen { opacity: 0.35; border-style: dashed; }
+.map-cell.seen { background: var(--bg-raised); border-color: var(--border-strong); }
+.map-cell.here {
+  background: var(--accent); border-color: var(--accent);
+}
+.map-cell.here .icon { color: var(--bg); width: 15px; height: 15px; margin: 0; }
+.map-cell.seen .icon { color: var(--accent-soft); width: 13px; height: 13px; margin: 0; }
+
+/* ---------- MAP: tighter grid with dotted connectors ---------- */
+.map-frame { position: relative; margin: 0 auto 10px; }
+.map-links { position: absolute; inset: 0; pointer-events: none; }
+.map-link {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  opacity: 0.7;
+}
+.map-frame .map-cell { position: absolute; width: 30px; height: 30px; }
+
+.danger-readout { margin-top: 4px; }
+
+/* ---------- COMBAT ENTRY ---------- */
+/* Brief flash so entering a fight registers as a moment. */
+@keyframes combatEnter {
+  0%   { opacity: 0; transform: scale(0.985); }
+  40%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+.arriving .combat-enter { animation: combatEnter 0.32s ease-out; }
+
+#game.in-combat #statusbar { border-bottom-color: var(--danger); }
+
+/* ===========================================================
+   COMBAT SCREEN — portrait first
+   ===========================================================
+   Built for a phone held upright: a turn queue across the top,
+   enemies in a wrapping row, a command bar, then the party.
+   Everything is tappable in place; nothing important sits below
+   the fold.
+   =========================================================== */
+
+/* ---------- TURN QUEUE ---------- */
+.combat-queue {
+  display: flex; align-items: center; gap: 2px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  padding: 6px; margin-bottom: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.queue-unit { flex: none; width: 46px; text-align: center; opacity: 0.95; }
+.queue-unit.slowed { opacity: 0.5; }
+.queue-portrait {
+  width: 28px; height: 28px; margin: 0 auto 2px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; border: 1px solid var(--border-strong);
+  background: var(--bg);
+}
+.queue-unit.ally .queue-portrait { border-color: var(--positive); }
+.queue-unit.enemy .queue-portrait { border-color: var(--danger); }
+.queue-portrait .icon { width: 15px; height: 15px; margin: 0; }
+.queue-name {
+  font-size: 8.5px; font-weight: 600; color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.queue-hp { height: 3px; background: var(--bg); border-radius: 2px; margin-top: 2px; overflow: hidden; }
+.queue-hp-fill { height: 100%; background: var(--positive); }
+.queue-unit.enemy .queue-hp-fill { background: var(--danger); }
+.queue-arrow { color: var(--ink-soft); font-size: 9px; flex: none; opacity: 0.5; }
+
+/* ---------- ENEMY FIELD ---------- */
+.combat-field {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 10px; margin-bottom: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+}
+.enemy-unit {
+  flex: 1 1 132px; min-width: 132px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--danger);
+  border-radius: 3px; padding: 7px 8px;
+}
+.enemy-unit.down { opacity: 0.4; text-align: center; padding: 12px 8px; }
+.enemy-portrait { text-align: center; margin-bottom: 3px; }
+.enemy-portrait .icon { width: 20px; height: 20px; margin: 0; color: var(--danger); }
+.enemy-name { font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+.enemy-hp {
+  font-size: 10px; text-align: right; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums; margin-top: 2px;
+}
+.enemy-intent {
+  font-size: 10.5px; line-height: 1.35; color: var(--ink-soft);
+  margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--border);
+}
+.enemy-status { font-size: 10px; color: var(--ink-soft); text-transform: uppercase; }
+
+/* ---------- COMMAND BAR ---------- */
+.command-bar {
+  display: flex; justify-content: space-around;
+  padding: 7px; margin-bottom: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+.command-stat { text-align: center; }
+.command-label {
+  display: block; font-size: 8.5px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--ink-soft);
+}
+.command-value {
+  display: block; font-size: 15px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--accent);
+}
+
+/* ---------- PARTY ---------- */
+.combat-party { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.ally-unit {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 3px; padding: 8px 10px;
+}
+.ally-unit.tappable { border-left-color: var(--accent); }
+.ally-unit.ordered { border-left-color: var(--positive); background: var(--bg-raised); }
+.ally-unit.down { opacity: 0.4; text-align: center; }
+.ally-unit.tappable:active { background: var(--bg-raised); }
+
+.ally-head { display: flex; justify-content: space-between; align-items: baseline; }
+.ally-name { font-size: 13px; font-weight: 700; }
+.ally-class { font-size: 10px; color: var(--ink-soft); }
+.ally-bars { margin: 5px 0 3px; }
+.ally-bars .hp-track { margin-bottom: 3px; }
+.res-track { height: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+.res-fill { height: 100%; background: var(--accent); }
+.ally-numbers { font-size: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.ally-note { font-size: 10px; color: var(--ink-soft); text-transform: uppercase; }
+
+.ally-chips { margin-top: 4px; }
+.mini-chip {
+  display: inline-block; font-size: 8.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 2px 5px; margin-right: 3px; border-radius: 2px;
+  border: 1px solid var(--border);
+}
+.mini-chip.danger { color: var(--danger); border-color: var(--danger); }
+.mini-chip.good { color: var(--positive); border-color: var(--positive); }
+
+.ally-order, .ally-instinct {
+  font-size: 11px; margin-top: 5px; padding-top: 5px;
+  border-top: 1px dashed var(--border);
+  display: flex; align-items: center;
+}
+.ally-order { color: var(--positive); font-weight: 600; }
+.ally-instinct { color: var(--ink-soft); font-style: italic; }
+.ally-retap {
+  margin-left: auto; font-size: 9px; font-weight: 400;
+  color: var(--ink-soft); font-style: italic;
+}
+
+/* ---------- MAP VIEWPORT (large dungeons) ---------- */
+.map-viewport {
+  max-height: 220px; overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 10px;
+}
+.map-viewport .map-frame { margin: 0 auto; }
+.scroll-anchor { position: absolute; width: 30px; height: 30px; pointer-events: none; }
+.map-cell.adjacent {
+  border-color: var(--accent);
+  border-style: solid;
+  opacity: 1;
+}
+.map-cell.adjacent::after {
+  content: ""; position: absolute; inset: -3px;
+  border: 1px solid var(--accent); border-radius: 5px; opacity: 0.4;
+}
+
+/* ---------- COMBAT FEEDBACK ---------- */
+/* Getting hit should register. A short shake plus animated bars
+   means a resolved round reads as things happening rather than
+   numbers quietly changing. */
+@keyframes struckShake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+.enemy-unit.struck, .ally-unit.struck {
+  animation: struckShake 0.34s ease-out;
+  border-color: var(--danger);
+}
+
+/* Bars ease to their new value rather than snapping. */
+.hp-fill, .res-fill, .queue-hp-fill, .bar-fill {
+  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- ROUND LOG ---------- */
+.round-log {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.log-more {
+  margin-top: 6px; padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 11px; color: var(--accent);
+  display: flex; align-items: center;
+}
+
+/* ---------- SLEEP ---------- */
+.sleep-gain {
+  text-align: right; font-size: 11px; font-weight: 700;
+  color: var(--positive); margin: -4px 0 6px;
+}
+
+/* ---------- CONTENT EDITOR ---------- */
+.field {
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.field:last-child { border-bottom: none; }
+.field-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-soft); margin-bottom: 5px;
+}
+.field-help { font-size: 10.5px; color: var(--ink-soft); margin-top: 4px; font-style: italic; }
+
+.field-text {
+  font-size: 13.5px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 3px; padding: 8px 10px; line-height: 1.4;
+}
+.field-text.empty { color: var(--ink-soft); font-style: italic; }
+
+.field-stepper { display: flex; align-items: center; gap: 10px; }
+.stepper-btn {
+  width: 32px; height: 32px; line-height: 30px; text-align: center;
+  border: 1px solid var(--border-strong); border-radius: 4px;
+  background: var(--bg-raised); font-size: 17px; font-weight: 700;
+  color: var(--accent);
+}
+.stepper-btn:active { background: var(--accent); color: var(--bg); }
+.stepper-value {
+  min-width: 54px; text-align: center; font-size: 15px;
+  font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+.field-toggle {
+  display: inline-block; padding: 7px 18px;
+  border: 1px solid var(--border-strong); border-radius: 4px;
+  background: var(--bg); font-size: 13px; font-weight: 600;
+  color: var(--ink-soft);
+}
+.field-toggle.on { background: var(--positive); border-color: var(--positive); color: var(--bg); }
+
+.field-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.field-chips.scrollable { max-height: 132px; overflow-y: auto; }
+.chip-option {
+  font-size: 11px; padding: 5px 9px; border-radius: 3px;
+  border: 1px solid var(--border); background: var(--bg);
+  color: var(--ink-soft);
+}
+.chip-option.on {
+  background: var(--accent); border-color: var(--accent);
+  color: var(--bg); font-weight: 600;
+}
+
+.list-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; padding: 6px 9px; margin-bottom: 4px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 3px;
+}
+.list-remove { color: var(--danger); font-size: 17px; padding: 0 6px; }
+.list-add {
+  font-size: 12px; color: var(--accent); padding: 7px;
+  text-align: center; border: 1px dashed var(--accent); border-radius: 3px;
+}
+
+/* ===========================================================
+   EDITOR — dense, multi-column forms
+   =========================================================== */
+
+.field-row { display: flex; gap: 8px; }
+.field-col { flex: 1; min-width: 0; }
+.field-col .field { border-bottom: none; padding-bottom: 4px; }
+.field-col .field-help { font-size: 9.5px; line-height: 1.3; }
+
+.field-input {
+  width: 100%; box-sizing: border-box;
+  font: inherit; font-size: 13.5px;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 3px;
+  padding: 8px 10px;
+}
+.field-input:focus { outline: none; border-color: var(--accent); }
+.field-input.tall { min-height: 68px; resize: vertical; line-height: 1.45; }
+
+.stepper-input {
+  flex: 1; min-width: 0; text-align: center;
+  font: inherit; font-size: 15px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 3px;
+  padding: 6px 2px;
+  -moz-appearance: textfield;
+}
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-input:focus { outline: none; border-color: var(--accent); }
+
+.field-picker {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 3px; padding: 8px 10px; font-size: 12.5px;
+}
+.field-picker.empty { color: var(--ink-soft); font-style: italic; }
+.field-picker .icon { flex: none; color: var(--accent); }
+
+.list-entry {
+  border: 1px solid var(--border); border-left: 2px solid var(--accent);
+  border-radius: 3px; padding: 4px 9px 8px; margin-bottom: 7px;
+  background: var(--bg);
+}
+.list-entry-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-soft); padding: 4px 0;
+}
+
+/* ---------- SEARCH + PICK ROWS ---------- */
+.search-box {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+  border-radius: 4px; padding: 6px 9px; margin-bottom: 10px;
+}
+.search-input {
+  flex: 1; min-width: 0; font: inherit; font-size: 13px;
+  background: none; border: none; color: var(--ink);
+}
+.search-input:focus { outline: none; }
+.search-go {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--bg); background: var(--accent);
+  padding: 4px 10px; border-radius: 3px;
+}
+
+.pick-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 11px; margin-bottom: 4px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-left: 2px solid transparent; border-radius: 3px;
+}
+.pick-row.on { border-left-color: var(--positive); background: var(--bg-raised); }
+.pick-row.mine { border-left-color: var(--accent); }
+.pick-main { display: flex; flex-direction: column; min-width: 0; }
+.pick-name { font-size: 13px; font-weight: 600; }
+.pick-desc {
+  font-size: 10.5px; color: var(--ink-soft); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pick-tag {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--accent); flex: none;
+}
+
+
+/* ---------- COLLAPSIBLE FORM SECTIONS ---------- */
+.group-head {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 12px; margin-bottom: 5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 3px;
+}
+.group-head.open { border-left-color: var(--accent); margin-bottom: 0; border-radius: 3px 3px 0 0; }
+.group-head.incomplete { border-left-color: var(--danger); }
+.group-name {
+  flex: 1; font-size: 11.5px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.11em;
+}
+.group-count {
+  font-size: 10px; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.group-body {
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 3px 3px; padding: 4px 12px 10px;
+  margin-bottom: 9px; background: var(--bg-panel);
+}
+
+.field-label.missing { color: var(--danger); }
+.req {
+  font-size: 8.5px; margin-left: 6px; padding: 1px 5px;
+  border: 1px solid var(--danger); color: var(--danger);
+  border-radius: 2px; letter-spacing: 0.06em;
+}
+
+/* ---------- COMPACT STAT GRID ---------- */
+/* Stats read better packed than stacked one per line. */
+.stat-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 3px 10px; margin-top: 8px;
+}
+.stat-cell {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 0; border-bottom: 1px dashed var(--border);
+}
+.stat-cell-label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--ink-soft);
+}
+.stat-cell-label .icon { width: 12px; height: 12px; margin: 0; }
+.stat-cell-value {
+  font-size: 14px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+
+/* ---------- SHARED PACK STRIP ---------- */
+.pack-strip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 7px 10px; margin-bottom: 8px;
+  background: var(--bg-panel); border: 1px dashed var(--border-strong);
+  border-radius: 4px; font-size: 11px; color: var(--ink-soft);
+}
+.pack-item { font-variant-numeric: tabular-nums; }
+
+
+/* ---------- PANELS: slabbed headers with a cut corner ---------- */
+.panel {
+  position: relative;
+  border-radius: 0 6px 0 0;
+  overflow: visible;
+}
+.panel > .panel-head {
+  position: relative;
+  background: var(--bg-raised);
+  padding: 9px 12px 9px 14px;
+  margin: 0 0 2px 0;
+  border-bottom: none;
+  /* Notched leading edge — the shape does the decorating. */
+}
+.panel > .panel-head::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px; background: var(--border-strong);
+}
+.panel.accent > .panel-head {
+  background: var(--accent);
+}
+.panel.accent > .panel-head span { color: var(--bg); }
+.panel.accent > .panel-head .icon { color: var(--bg); }
+.panel.accent > .panel-head::before { background: var(--accent-soft); width: 5px; }
+.panel.accent > .panel-head::after { display: none; }
+
+.panel.danger > .panel-head { background: var(--danger); }
+.panel.danger > .panel-head span,
+.panel.danger > .panel-head .icon { color: var(--bg); }
+
+.panel-head span {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ---------- BUTTONS: sheared edge ---------- */
+.choice {
+  position: relative;
+  border-radius: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: transform 0.1s ease;
+}
+.choice:active { transform: translate(1px, 1px); }
+.choice.primary, .choice.positive {
+  border-left: 4px solid var(--accent-soft);
+}
+.choice.danger { border-left: 4px solid var(--danger); }
+
+/* ---------- STATUS BAR ---------- */
+#statusbar {
+  border-bottom-width: 2px;
+  letter-spacing: 0.05em;
+}
+.stat-label {
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.stat-value { font-weight: 800; }
+
+/* ---------- TAGS ---------- */
+.tag {
+  border-radius: 0 3px 0 3px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- SCREEN ENTRY ---------- */
+/* A short slide-in so moving between screens has some weight. */
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#scene-text.arriving > .panel { animation: screenIn 0.2s ease-out both; }
+#scene-text > .panel:nth-child(2) { animation-delay: 0.03s; }
+#scene-text > .panel:nth-child(3) { animation-delay: 0.06s; }
+#scene-text > .panel:nth-child(4) { animation-delay: 0.09s; }
+
+/* ---------- AUTHORING WARNINGS ---------- */
+.warn-line {
+  display: flex; gap: 7px; align-items: flex-start;
+  font-size: 11.5px; line-height: 1.45;
+  padding: 6px 0; color: var(--ink);
+}
+.warn-line .icon { flex: none; color: var(--danger); margin-top: 1px; }
+
+/* ===========================================================
+   ===========================================================
+   VISUAL SYSTEM
+   ===========================================================
+   One coherent language applied to every screen, replacing the
+   piecemeal passes that came before.
+
+   THE RULES:
+   1. Hard diagonals. Nothing purely rectangular — headers,
+      buttons and rows all carry a shear or a notch.
+   2. Solid colour blocks for headers, not outlines.
+   3. Heavy, wide-tracked uppercase for display type; normal
+      weight and spacing for anything you actually read.
+   4. The accent is a SLAB, not a tint — it fills, it doesn't
+      wash.
+
+   Readability wins every conflict. This is a text game on a
+   phone, and geometry that costs legibility is wrong.
+   =========================================================== */
+
+/* ---------- SCREEN TITLE ---------- */
+/* The big slanted plate at the top of every screen. Rendered
+   centrally in game.js, so it appears everywhere by default. */
+.screen-title {
+  position: relative;
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 0 0 14px -4px;
+  padding: 3px 0 5px;
+  overflow: hidden;
+}
+.screen-title::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 3px; background: var(--accent);
+}
+.screen-title-text {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--ink);
+  transform: skewX(-8deg);
+  transform-origin: left bottom;
+  -webkit-text-stroke: 0.4px var(--accent);
+}
+.screen-title-sub {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 3px 9px 3px 16px;
+  transform: skewX(-8deg);
+}
+
+/* ---------- PANELS ---------- */
+.panel {
+  position: relative;
+  border: none;
+  background: none;
+  border-radius: 0;
+  margin-bottom: 14px;
+  overflow: visible;
+}
+.panel > .panel-head {
+  position: relative;
+  display: flex; align-items: center; gap: 7px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  padding: 7px 16px 7px 11px;
+  margin-bottom: 0;
+  border: none;
+  /* Sheared trailing edge — the signature shape. */
+}
+.panel > .panel-head span {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+.panel > .panel-head .icon { width: 13px; height: 13px; }
+
+.panel.accent > .panel-head { background: var(--accent); color: var(--bg); }
+.panel.accent > .panel-head span,
+.panel.accent > .panel-head .icon { color: var(--bg); }
+.panel.danger > .panel-head { background: var(--danger); color: var(--bg); }
+.panel.danger > .panel-head span,
+.panel.danger > .panel-head .icon { color: var(--bg); }
+
+/* Panel body sits under its header with a thin rule. */
+.panel > *:not(.panel-head) {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 9px;
+}
+.panel.accent > *:not(.panel-head) { border-left-color: var(--accent); }
+.panel.danger > *:not(.panel-head) { border-left-color: var(--danger); }
+
+/* ---------- CARDS / ROWS ---------- */
+.card {
+  position: relative;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0;
+  margin-bottom: 5px;
+  padding: 9px 11px;
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+.card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--border-strong);
+}
+.card.available::before { background: var(--accent); }
+.card.hostile::before { background: var(--danger); }
+.card.learned::before { background: var(--positive); }
+.card.locked { opacity: 0.5; }
+.card.locked::before { background: var(--border); }
+.card:active { transform: translateX(3px); background: var(--bg-raised); }
+
+.card-head { display: flex; justify-content: space-between; align-items: baseline; }
+.card-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.card-meta {
+  font-size: 9px; font-weight: 800; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--ink-soft);
+}
+.card-body { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); margin-top: 5px; }
+.card-foot { margin-top: 6px; }
+
+/* ---------- BUTTONS ---------- */
+.choice {
+  position: relative;
+  border-radius: 0;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--border-strong);
+  background: var(--bg-panel);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  padding: 12px 14px;
+  /* A right-angle triangle bitten out of the bottom-right —
+     matches the notch on panel headers and cards rather than
+     the softer shear that read as a stray square. */
+  transition: transform 0.08s ease;
+}
+.choice:active { transform: translate(2px, 1px); }
+.choice.primary, .choice.positive {
+  background: var(--accent); border-color: var(--accent);
+  border-left-color: var(--accent-soft); color: var(--bg);
+}
+.choice.danger {
+  background: none; border-color: var(--danger);
+  border-left-color: var(--danger); color: var(--danger);
+}
+.choice.subtle { opacity: 0.75; font-weight: 700; }
+
+/* ---------- TAGS ---------- */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9.5px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 3px 8px 3px 6px;
+  margin: 0 4px 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--ink-soft);
+}
+.tag.accent { border-color: var(--accent); color: var(--accent); }
+.tag.positive { border-color: var(--positive); color: var(--positive); }
+.tag.danger { border-color: var(--danger); color: var(--danger); }
+
+/* ---------- STATUS BAR ---------- */
+#statusbar {
+  border-bottom: 3px solid var(--accent);
+  background: var(--bg-raised);
+}
+.stat-label {
+  font-size: 8.5px; font-weight: 900;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.stat-value {
+  font-size: 14px; font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- BARS ---------- */
+.bar-track {
+  border-radius: 0;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow: hidden;
+  transform: skewX(-12deg);
+}
+.bar-fill { border-radius: 0; }
+.bar-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+.bar-value { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---------- ENTRY ANIMATION ---------- */
+@keyframes screenIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+#scene-text.arriving > * { animation: screenIn 0.18s ease-out both; }
+#scene-text > *:nth-child(2) { animation-delay: 0.035s; }
+#scene-text > *:nth-child(3) { animation-delay: 0.07s; }
+#scene-text > *:nth-child(4) { animation-delay: 0.1s; }
+#scene-text > *:nth-child(5) { animation-delay: 0.13s; }
+
+/* Combat keeps its own entry flash and shouldn't stagger. */
+#game.in-combat #scene-text > * { animation-delay: 0s; }
+
+/* ---------- PROSE ---------- */
+.p, .prose { font-size: 13.5px; line-height: 1.6; }
+
+/* ---------- GEAR SCREEN ---------- */
+.gear-slots { margin-bottom: 4px; }
+.gear-slot {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; margin-bottom: 3px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+}
+.gear-slot.filled { border-left-color: var(--accent); }
+.gear-slot.empty { opacity: 0.55; }
+.gear-slot:active { background: var(--bg-raised); }
+.gear-slot-name {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 9.5px; font-weight: 800;
+  letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.gear-slot-name .icon { width: 12px; height: 12px; margin: 0; }
+.gear-slot-item { font-size: 12.5px; font-weight: 600; text-align: right; }
+.gear-span {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--accent-soft);
+  border: 1px solid var(--accent-soft); padding: 1px 4px; margin-left: 5px;
+}
+
+/* ---------- ACTIVE SKILLS ---------- */
+.gear-skill {
+  padding: 8px 10px; margin-bottom: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+}
+.gear-skill.maxed { border-left-color: var(--positive); }
+.gear-skill-head { display: flex; align-items: center; gap: 8px; }
+.gear-skill-name { font-size: 12.5px; font-weight: 700; }
+.gear-skill-pips { display: flex; gap: 3px; margin-left: auto; }
+.pip {
+  width: 7px; height: 7px;
+  border: 1px solid var(--border-strong);
+  transform: skewX(-14deg);
+}
+.pip.on { background: var(--accent); border-color: var(--accent); }
+.gear-skill.maxed .pip.on { background: var(--positive); border-color: var(--positive); }
+.gear-skill-level {
+  font-size: 9px; font-weight: 900; letter-spacing: 0.1em;
+  color: var(--ink-soft); min-width: 44px; text-align: right;
+}
+.gear-skill.maxed .gear-skill-level { color: var(--positive); }
+.gear-skill-effect {
+  font-size: 11.5px; font-weight: 700; color: var(--accent);
+  margin-top: 4px; font-variant-numeric: tabular-nums;
+}
+.gear-skill-desc {
+  font-size: 10.5px; color: var(--ink-soft);
+  line-height: 1.4; margin-top: 3px; font-style: italic;
+}
+
+/* ---------- SETS ---------- */
+.gear-set {
+  padding: 7px 10px; margin-bottom: 4px;
+  border: 1px dashed var(--border-strong);
+  opacity: 0.6;
+}
+.gear-set.on { opacity: 1; border-style: solid; border-color: var(--positive); }
+.gear-set-name { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
+.gear-set-count {
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-soft); margin-left: 8px;
+}
+.gear-set-note {
+  display: block; font-size: 11px; color: var(--ink-soft);
+  margin-top: 3px; line-height: 1.4;
+}
+
+.gear-warn {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 11px; color: var(--danger);
+  margin-top: 5px; line-height: 1.4;
+}
+.gear-warn .icon { flex: none; width: 12px; height: 12px; margin-top: 1px; }
+
+.stat-from-gear {
+  font-size: 10px; font-weight: 700; color: var(--positive); margin-left: 4px;
+}
+
+/* ---------- COMBAT LOG COLOURS ---------- */
+/* A fight should be scannable at a glance rather than read line
+   by line — colour carries the category, indentation the depth. */
+.log-line { padding: 2px 0; line-height: 1.45; font-size: 12px; }
+.log-line.damage  { color: var(--danger); }
+.log-line.heal    { color: var(--positive); }
+.log-line.drain   { color: var(--accent-soft); }
+.log-line.status  { color: var(--accent); }
+.log-line.down    { color: var(--danger); font-weight: 800; }
+.log-line.reward  { color: var(--accent-soft); font-weight: 700; }
+.log-line.note    { color: var(--ink-soft); font-style: italic; }
+.log-line.muted   { color: var(--ink-soft); opacity: 0.6; font-size: 11px; }
+.log-line.neutral { color: var(--ink); }
+
+/* Sub-lines from performSkill start with spaces — indent them so
+   cause and effect read as a group. */
+.log-line.damage, .log-line.heal, .log-line.drain,
+.log-line.status, .log-line.muted {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+  margin-left: 2px;
+}
+
+/* ---------- LOOT PANEL ---------- */
+.loot-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 9px; margin-bottom: 3px;
+  background: var(--bg); border-left: 3px solid var(--accent-soft);
+}
+.loot-name { font-size: 12.5px; font-weight: 600; }
+.loot-count {
+  font-size: 13px; font-weight: 900; color: var(--accent-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- COMMANDER ABILITIES ---------- */
+.group-head.commander-head {
+  border-left-color: var(--accent-soft);
+  background: var(--bg-raised);
+}
+.commander-note {
+  font-size: 10.5px; font-style: italic; color: var(--ink-soft);
+  padding: 6px 2px 2px; line-height: 1.4;
+}
+
+/* ---------- ROUND RESOLUTION ---------- */
+/* Movement when a round lands. Deliberately brief — this repeats
+   every round, so anything longer than a moment becomes a wait. */
+@keyframes roundSettle {
+  0%   { transform: translateY(-3px); }
+  55%  { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+.round-settle .combat-field,
+.round-settle .combat-party { animation: roundSettle 0.26s ease-out; }
+
+@keyframes queuePulse {
+  0%   { opacity: 0.4; transform: translateX(-4px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.round-settle .queue-unit { animation: queuePulse 0.3s ease-out both; }
+.round-settle .queue-unit:nth-child(3)  { animation-delay: 0.03s; }
+.round-settle .queue-unit:nth-child(5)  { animation-delay: 0.06s; }
+.round-settle .queue-unit:nth-child(7)  { animation-delay: 0.09s; }
+.round-settle .queue-unit:nth-child(9)  { animation-delay: 0.12s; }
+
+/* New log lines wipe in rather than appearing. */
+@keyframes logIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.round-settle .round-log .log-line { animation: logIn 0.24s ease-out both; }
+.round-settle .round-log .log-line:nth-child(2) { animation-delay: 0.07s; }
+.round-settle .round-log .log-line:nth-child(3) { animation-delay: 0.14s; }
+
+/* The command bar's numbers flick when they change. */
+@keyframes valueFlick {
+  0%   { color: var(--accent-soft); transform: scale(1.12); }
+  100% { color: var(--accent); transform: scale(1); }
+}
+.round-settle .command-value { animation: valueFlick 0.3s ease-out; }
+
+/* ---------- ELEMENTS & CONDITIONS ---------- */
+.el-mark { display: inline-flex; margin-right: 4px; vertical-align: -2px; }
+.el-mark .icon { width: 13px; height: 13px; margin: 0; }
+
+.cond-strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 2px; }
+.cond-chip {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 2px 5px;
+  border: 1px solid currentColor;
+}
+.cond-chip.soaked   { color: #5b9dd9; }
+.cond-chip.burning  { color: #d9645b; }
+.cond-chip.rooted   { color: #5bd98f; }
+.cond-chip.charged  { color: #d9c95b; }
+.cond-chip.brittle  { color: #b08d57; }
+.cond-chip.shrouded { color: #9b7fd9; }
+
+/* ===========================================================
+   SHAPE CORRECTIONS
+   ===========================================================
+   Three things were wrong: a leftover ::before rule from an
+   earlier pass collided with the spine and rendered as a stray
+   square; the corner notch was small enough to look like a
+   rendering fault; and nested chips inherited the notch from
+   their container, so a card full of tags looked frayed.
+
+   RULE GOING FOREWARD: the notch belongs to CONTAINERS only —
+   panels, cards, buttons. Anything sitting INSIDE one is whole.
+   =========================================================== */
+
+/* A single, deliberate spine. No pseudo-element triangle. */
+.card::before {
+  content: "";
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--border-strong);
+}
+
+/* The notch, large enough to read as a decision. */
+.card {
+  padding-right: 20px;
+}
+.choice {
+  padding-right: 22px;
+}
+.panel > .panel-head {
+  padding-right: 22px;
+}
+
+/* NESTED elements keep square corners — they sit inside a
+   notched container and shouldn't repeat the motif. */
+.card .tag,
+.card .cond-chip,
+.card .mini-chip,
+.card-foot .tag,
+.gear-slot, .gear-skill, .list-entry, .loot-row, .pick-row {
+  clip-path: none;
+}
+
+/* ---------- INFORMATION-CODED CHIPS ---------- */
+/* Colour carries the KIND of fact, so a row of chips can be
+   read without parsing each label. */
+.tag.cost      { border-color: var(--accent-soft); color: var(--accent-soft); }
+.tag.time      { border-color: #8fa6c4; color: #8fa6c4; }
+.tag.worker    { border-color: #b58fd9; color: #b58fd9; }
+.tag.material  { border-color: #c49a6c; color: #c49a6c; }
+.tag.upgrade   { border-color: var(--accent); color: var(--accent); font-weight: 800; }
+
+/* Chips that sit inside a card get a filled background so they
+   read as data rather than as more buttons. */
+.card-foot .tag {
+  background: var(--bg);
+  border-width: 1px;
+}
+
+/* ---------- CRAFTING LISTS ---------- */
+/* Dense rows rather than cards — a workshop list gets long, and
+   one recipe per card meant endless scrolling. */
+.recipe-list { display: flex; flex-direction: column; }
+.recipe-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; margin-bottom: 3px;
+  background: var(--bg); border-left: 3px solid var(--border);
+}
+.recipe-row.ready { border-left-color: var(--positive); }
+.recipe-row:active { background: var(--bg-raised); }
+.recipe-name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; }
+.recipe-meta { display: flex; align-items: center; gap: 6px; }
+.ready-mark .icon { color: var(--positive); width: 12px; height: 12px; margin: 0; }
+
+.rarity-dot { width: 7px; height: 7px; transform: skewX(-14deg); }
+.rarity-dot.common    { background: var(--border-strong); }
+.rarity-dot.uncommon  { background: #5bd98f; }
+.rarity-dot.rare      { background: #5b9dd9; }
+.rarity-dot.legendary { background: #d9a25b; }
+.recipe-row.rare .recipe-name    { color: #7fb6e8; }
+.recipe-row.legendary .recipe-name { color: #e8bd7f; }
+
+.filter-row { display: flex; gap: 5px; margin-bottom: 10px; }
+.filter-chip {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 5px 10px;
+  border: 1px solid var(--border); color: var(--ink-soft);
+}
+.filter-chip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+/* ---------- AFFINITY BREAKDOWN ---------- */
+.affinity-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.affinity-name { font-size: 11px; font-weight: 700; min-width: 84px; display: flex; align-items: center; }
+.affinity-name .icon { width: 12px; height: 12px; }
+.affinity-bar { flex: 1; height: 6px; background: var(--bg); border: 1px solid var(--border); }
+.affinity-fill { display: block; height: 100%; }
+.affinity-fill.pos { background: var(--positive); }
+.affinity-fill.neg { background: var(--danger); }
+.affinity-value { font-size: 11px; font-weight: 800; min-width: 26px; text-align: right; }
+.affinity-value.pos { color: var(--positive); }
+.affinity-value.neg { color: var(--danger); }
+
+.cost-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; padding: 5px 0;
+  border-bottom: 1px dashed var(--border); color: var(--ink-soft);
+}
+.cost-row.met { color: var(--positive); }
+.cost-row:last-child { border-bottom: none; }
+
+/* ---------- TIME-PASSING ACTIONS ---------- */
+/* Anything that advances the clock is marked the same way
+   everywhere. The clock is the real resource in this game, so
+   spending it should never be something you notice afterward. */
+.choice-btn.costs-time,
+.choice.costs-time {
+  border-left-color: var(--accent-soft);
+  position: relative;
+}
+.choice-btn.costs-time::after,
+.choice.costs-time::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg, var(--accent-soft) 0 5px, transparent 5px 10px);
+  opacity: 0.75;
+}
+
+/* ---------- TABS ---------- */
+.tab-row {
+  display: flex; gap: 3px; margin-bottom: 12px;
+  border-bottom: 2px solid var(--border-strong);
+}
+.tab {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 4px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-soft);
+  background: var(--bg-panel);
+  border: 1px solid var(--border); border-bottom: none;
+}
+.tab.on {
+  background: var(--accent); color: var(--bg); border-color: var(--accent);
+}
+.tab.on .icon { color: var(--bg); }
+.tab .icon { width: 12px; height: 12px; margin: 0; }
+
+.item-count {
+  font-size: 12px; font-weight: 800;
+  font-variant-numeric: tabular-nums; color: var(--ink-soft);
+  min-width: 28px; text-align: right;
+}
+
+/* ---------- ENCOUNTER INTRO ---------- */
+.encounter-banner {
+  font-size: 24px; font-weight: 900; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--danger);
+  transform: skewX(-8deg); margin: 8px 0 14px;
+  border-bottom: 3px solid var(--danger); padding-bottom: 6px;
+}
+.encounter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.encounter-unit {
+  flex: 1 1 130px; text-align: center; padding: 12px 8px;
+  background: var(--bg); border: 1px solid var(--danger);
+}
+.encounter-portrait .icon { width: 26px; height: 26px; margin: 0; }
+.encounter-name { font-size: 13px; font-weight: 800; margin: 6px 0 5px; }
+.encounter-chips { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+
+/* ---------- ROUND PLAYBACK ---------- */
+.playback { min-height: 150px; }
+.playback .log-line {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+.playback .log-line.current {
+  opacity: 1;
+  animation: logIn 0.2s ease-out;
+}
+
+/* ---------- SKILL RANKS ---------- */
+.rank-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0 4px; margin-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+.rank-label {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--ink-soft);
+}
+.rank-pips { display: flex; gap: 4px; }
+
+/* ---------- DUNGEON: MAP-LED LAYOUT ---------- */
+/* The map is the screen. Where you are and what it looks like
+   sit inside the same frame, so reading the room doesn't mean
+   looking away from the map. */
+.map-viewport {
+  max-height: 58vh;   /* the map IS the expedition screen */
+  min-height: 260px;
+}
+.map-cell { width: 42px; height: 42px; }
+.map-frame .map-cell { width: 42px; height: 42px; }
+.map-cell.stair { border-color: var(--accent-soft); border-width: 2px; }
+.map-cell.stair .icon { color: var(--accent-soft); }
+
+.here-block {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 2px solid var(--border-strong);
+}
+.here-name {
+  display: flex; align-items: center;
+  font-size: 11px; font-weight: 900;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 6px;
+}
+.here-desc { font-size: 13.5px; line-height: 1.6; }
+.here-ambient {
+  font-size: 12px; font-style: italic; color: var(--ink-soft);
+  margin-top: 6px; padding-left: 9px;
+  border-left: 2px solid var(--border);
+}
+
+/* ---------- DESCEND ---------- */
+.descend-card {
+  margin: 12px 0; padding: 12px 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--accent-soft);
+  border-left: 5px solid var(--accent-soft);
+}
+.descend-card:active { transform: translateX(3px); }
+.descend-label {
+  display: flex; align-items: center;
+  font-size: 10px; font-weight: 900; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--accent-soft);
+}
+.descend-name { font-size: 15px; font-weight: 800; margin: 4px 0 3px; }
+.descend-blurb { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+
+.owned-count {
+  font-size: 11px; font-weight: 800; color: var(--accent-soft);
+  font-variant-numeric: tabular-nums;
+}
+.playback.done .log-line { opacity: 1; }
+
+/* ---------- LONG PRESS ON TOUCH ---------- */
+/* iOS hijacks a long press for text selection and the callout
+   menu, which cancelled every data-hold handler before it could
+   fire. Suppressing both is what makes press-and-hold work at
+   all on a phone. */
+[data-hold] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: help;
+}
+/* Anything tappable shouldn't be selectable either — dragging
+   across a card to scroll was highlighting its text. */
+.card, .choice-btn, .tab, .recipe-row, .gear-slot,
+.pick-row, .map-cell, .filter-chip, .group-head {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* A held element flashes so the press registers as received. */
+[data-hold]:active { outline: 1px solid var(--accent); }
+
+/* An explain-only element reads as tappable rather than inert. */
+[data-hold]:not([data-action]) {
+  cursor: pointer;
+  border-bottom: 1px dotted currentColor;
+}
+[data-hold]:not([data-action]):hover { opacity: 0.75; }
+
+/* ---------- CONDITION LEGEND ---------- */
+/* Always visible during a fight. This information decides the
+   round; it should never have been behind an interaction. */
+.legend-row {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 7px 0; border-bottom: 1px dashed var(--border);
+}
+.legend-row:last-child { border-bottom: none; }
+.legend-text { flex: 1; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); }
+.legend-text em {
+  display: block; margin-top: 3px;
+  color: var(--accent); font-style: normal; font-weight: 600;
+}
+.legend-who {
+  display: block; margin-top: 3px;
+  font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-soft); opacity: 0.75;
+}
+
+/* Chips read as tappable. */
+.cond-chip[data-action], .el-mark.tappable {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.cond-chip[data-action]:active { opacity: 0.6; }
+
+/* ---------- CONDITION GUIDE ---------- */
+.guide-entry {
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.guide-entry:last-child { border-bottom: none; }
+.guide-entry.highlight {
+  background: var(--bg-raised);
+  border-left: 3px solid var(--accent);
+  padding-left: 9px; margin-left: -9px;
+}
+.guide-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.guide-source {
+  font-size: 9.5px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-soft);
+}
+.guide-desc { font-size: 12.5px; line-height: 1.5; margin-bottom: 5px; }
+.guide-reaction {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-size: 11.5px; line-height: 1.5; color: var(--ink-soft);
+  padding: 4px 0 4px 9px; border-left: 2px solid var(--accent);
+  margin-top: 4px;
+}
+.guide-reaction strong { color: var(--accent); }
+.guide-reaction .icon { width: 12px; height: 12px; margin: 0; }
+.guide-chain {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--danger); border: 1px solid var(--danger); padding: 1px 5px;
+}
+
+/* ---------- GATHERING MINIGAME ---------- */
+/* The marker is driven entirely by CSS. The JS reads elapsed
+   time against this duration to work out where it is on tap, so
+   nothing re-renders while it moves. */
+.mg-track {
+  position: relative;
+  height: 46px;
+  margin: 16px 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.mg-band {
+  position: absolute; top: 0; bottom: 0;
+  background: var(--accent);
+  opacity: 0.28;
+}
+.mg-perfect {
+  position: absolute; top: 0; bottom: 0;
+  background: var(--positive);
+  opacity: 0.55;
+  border-left: 1px solid var(--positive);
+  border-right: 1px solid var(--positive);
+}
+.mg-marker {
+  position: absolute; top: -2px; bottom: -2px;
+  width: 4px;
+  background: var(--ink);
+  box-shadow: 0 0 6px var(--ink);
+  animation-name: mgSweep;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+@keyframes mgSweep {
+  from { left: 0%; }
+  to   { left: calc(100% - 4px); }
+}
+
+.mg-progress {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--ink-soft);
+  text-align: center; margin-bottom: 8px;
+}
+.strike-feedback {
+  padding: 8px 11px; margin-top: 8px;
+  font-size: 12.5px; line-height: 1.5;
+  border-left: 3px solid var(--border);
+}
+.strike-feedback.perfect { border-left-color: var(--positive); color: var(--positive); }
+.strike-feedback.good    { border-left-color: var(--accent); }
+.strike-feedback.poor    { border-left-color: var(--danger); color: var(--danger); }
+
+/* ---------- EDITOR: LIST ENTRIES ---------- */
+.list-entry-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; margin-bottom: 6px;
+  background: var(--bg-raised);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.list-move { margin-left: auto; display: flex; gap: 2px; }
+.list-move span {
+  padding: 2px 4px; cursor: pointer;
+  border: 1px solid var(--border);
+}
+.list-move span.off { opacity: 0.25; pointer-events: none; }
+.list-move .icon { width: 11px; height: 11px; margin: 0; }
+.list-remove { cursor: pointer; color: var(--danger); font-size: 15px; padding: 0 4px; }
+
+/* The read-back. An author should be able to see what a rule
+   says without parsing their own data. */
+.list-summary {
+  font-size: 11.5px; line-height: 1.5; font-style: italic;
+  color: var(--accent);
+  padding: 6px 9px; margin-bottom: 8px;
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+}
+
+/* ===========================================================
+   THE SHELL
+   ===========================================================
+   Three fixed regions and one scrolling one. The status bar and
+   nav never move; only the content between them scrolls. This is
+   the structural fix — previously every screen was a full
+   replacement and you lost all context on every tap.
+   =========================================================== */
+
+#game {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+#statusbar { flex: none; }
+#party-bar { flex: none; }
+
+/* The ONLY scrolling region. */
+#scene {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+/* Actions sit above the nav and never scroll away. */
+#action-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 12px;
+  background: var(--bg-panel);
+  border-top: 2px solid var(--border-strong);
+  max-height: 42vh;
+  overflow-y: auto;
+}
+#action-bar:empty { display: none; }
+
+/* ---------- BOTTOM NAV ---------- */
+#bottom-nav {
+  flex: none;
+  display: flex;
+  background: var(--bg-raised);
+  border-top: 3px solid var(--accent);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+#bottom-nav.locked { opacity: 0.35; pointer-events: none; }
+
+.nav-btn {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 9px 2px 8px;
+  background: none;
+  border: none;
+  border-top: 3px solid transparent;
+  margin-top: -3px;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 9px; font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn.on {
+  color: var(--accent);
+  border-top-color: var(--accent);
+  background: var(--bg-panel);
+}
+.nav-btn:active { background: var(--bg); }
+.nav-icon {
+  display: block; width: 6px; height: 6px;
+  background: currentColor;
+  transform: skewX(-14deg);
+}
+.nav-btn.on .nav-icon { width: 14px; }
+
+/* The action bar's buttons are denser than free-standing ones. */
+#action-bar .choice-btn { margin: 0; padding: 11px 14px; }
+
+/* ===========================================================
+   THEMED CHROME — ISLAND COLONY
+   ===========================================================
+   The reference sells cyberpunk through corner brackets,
+   circuit traces, label tabs and neon glow. The equivalent
+   vocabulary for a tropical colony built out of salvage is:
+
+     corner brackets   -> ROPE LASHINGS at the corners
+     circuit traces    -> WOVEN RATTAN and WOOD GRAIN
+     angular label tab -> HANGING SIGNBOARD / LUGGAGE TAG
+     neon glow         -> BRASS on deep TEAL, sun-bleached
+
+   All of it is CSS gradients. No image assets, so it costs
+   nothing to load and recolours with the theme.
+   =========================================================== */
+
+/* ---------- WOVEN TEXTURE ---------- */
+/* Two crossed gradient sets read as rattan or canvas weave.
+   Very low opacity — it should register as material, not
+   pattern. */
+.panel > .panel-head,
+#statusbar,
+#bottom-nav {
+  background-image:
+    repeating-linear-gradient(45deg,
+      rgba(0,0,0,0.045) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg,
+      rgba(255,255,255,0.035) 0 2px, transparent 2px 6px);
+}
+
+/* ---------- WOOD GRAIN ---------- */
+/* Irregular stop spacing is what keeps it from reading as
+   stripes. Used on raised surfaces that stand for timber. */
+.card, .gear-slot, .recipe-row, #action-bar {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(0,0,0,0.028) 0 1px,
+    transparent 1px 4px,
+    rgba(0,0,0,0.018) 4px 5px,
+    transparent 5px 13px,
+    rgba(0,0,0,0.03) 13px 14px,
+    transparent 14px 23px
+  );
+}
+
+/* ---------- ROPE-LASHED CORNERS ---------- */
+/* The frame equivalent of the reference's corner brackets.
+   Diagonal hatching in a small square reads as cord wrapped
+   around a joint. */
+.lashed {
+  position: relative;
+}
+.lashed::before, .lashed::after {
+  content: "";
+  position: absolute;
+  width: 17px; height: 17px;
+  background-image: repeating-linear-gradient(
+    45deg, var(--accent-soft) 0 2px, transparent 2px 4px);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.lashed::before { top: -1px; left: -1px; border-top: 2px solid var(--accent-soft); border-left: 2px solid var(--accent-soft); }
+.lashed::after  { bottom: -1px; right: -1px; border-bottom: 2px solid var(--accent-soft); border-right: 2px solid var(--accent-soft); }
+
+/* ---------- HANGING SIGNBOARD TAB ---------- */
+/* The equivalent of the reference's "PRIMARY WEAPON" tab.
+   A small plate hanging off the top-left on two short posts,
+   the way a shop sign hangs off a bracket. */
+.slot-tag {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 -1px 10px;
+  padding: 3px 11px 3px 9px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 8.5px; font-weight: 900;
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+/* The two posts it hangs from. */
+.slot-tag::before {
+  content: "";
+  position: absolute; left: 3px; right: 10px; top: -3px;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg, var(--accent) 0 2px, transparent 2px 7px);
+}
+
+/* ---------- TAB ROW (sub-sections) ---------- */
+/* Matches the reference's EQUIPPED / INVENTORY / CRAFTING row,
+   but hung like signage rather than cut like a chip. */
+.sub-tabs {
+  display: flex; gap: 2px;
+  border-bottom: 2px solid var(--accent);
+  margin-bottom: 12px;
+}
+.sub-tab {
+  padding: 8px 13px 7px;
+  font-size: 10px; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-soft);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: var(--bg-panel);
+  cursor: pointer;
+}
+.sub-tab.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* ---------- TWO-COLUMN ACTION GRID ---------- */
+/* The reference's INTERACTABLE grid. Icon left, label right,
+   two across — far denser than our stacked cards. */
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.action-tile {
+  display: flex; align-items: center; gap: 9px;
+  padding: 12px 10px;
+  min-height: 56px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-soft);
+  font-size: 11.5px; font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.action-tile .icon { width: 19px; height: 19px; flex: none; margin: 0; color: var(--accent); }
+.action-tile:active { background: var(--bg-raised); transform: translateX(2px); }
+.action-tile.wide { grid-column: 1 / -1; }
+.action-tile.hot { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.action-tile.hot .icon { color: var(--accent); }
+
+/* ---------- BIG NUMERIC CALLOUT ---------- */
+/* The reference's giant 50%. For anything the player should
+   read before they read anything else. */
+.callout {
+  font-size: 44px; font-weight: 900;
+  line-height: 1; letter-spacing: -0.02em;
+  color: var(--accent);
+  transform: skewX(-7deg);
+  margin: 2px 0 2px 4px;
+}
+.callout-label {
+  font-size: 9.5px; font-weight: 800;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.callout-range { font-size: 11px; color: var(--ink-soft); margin-left: 6px; }
+
+/* ---------- BEFORE => AFTER ---------- */
+/* The reference's calibration comparison. Used wherever an
+   action changes numbers you already have. */
+.delta-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px; align-items: baseline;
+  font-size: 12px; padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.delta-row:last-child { border-bottom: none; }
+.delta-label { color: var(--ink-soft); }
+.delta-from { font-variant-numeric: tabular-nums; }
+.delta-arrow { color: var(--ink-soft); }
+.delta-to { font-weight: 800; font-variant-numeric: tabular-nums; }
+.delta-gain { color: var(--positive); font-weight: 800; min-width: 34px; text-align: right; }
+.delta-loss { color: var(--danger); font-weight: 800; min-width: 34px; text-align: right; }
+
+/* ---------- CAPACITY PIPS ---------- */
+/* The reference's calibration capacity squares. */
+.capacity { display: flex; gap: 4px; align-items: center; margin: 6px 0; }
+.capacity-pip {
+  width: 13px; height: 13px;
+  border: 1px solid var(--accent);
+  transform: skewX(-10deg);
+}
+.capacity-pip.filled { background: var(--accent); }
+
+.tagged-block { margin-bottom: 9px; }
+.gear-slot-stats {
+  display: block; font-size: 10px; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums; margin-top: 3px;
+  letter-spacing: 0.04em;
+}
+.gear-slot { display: block; }
+.callout-block { margin: 10px 0 14px; }
+
+/* ===========================================================
+   ===========================================================
+   TROPICAL OVERHAUL
+   ===========================================================
+   The angular Persona geometry is gone. It read as sleek and
+   urban, which is the opposite of a salvage colony on a warm
+   island. The vocabulary now:
+
+     ARCHES      — colonial verandah openings, not sheared corners
+     SCALLOPS    — awning and canopy edges on panel headers
+     ROPE        — lashed joins instead of hard brackets
+     WEAVE       — rattan and canvas texture
+     BRASS/TEAL  — sea, sand, coral, palm, weathered metal
+
+   Nothing is a sharp diagonal any more. Everything either
+   curves or is tied.
+   =========================================================== */
+
+/* ---------- PER-TAB COLOUR IDENTITY ---------- */
+/* Each section of the game owns a colour. You should be able to
+   tell where you are from a glance at the edge of the screen,
+   before reading a single word. */
+#game[data-section="explore"]   { --tab: #2f8f8a; --tab-soft: #7fc9c3; } /* sea       */
+#game[data-section="partyscreen"]{ --tab: #c4643f; --tab-soft: #e39a76; } /* coral     */
+#game[data-section="colony"]  { --tab: #c49a2f; --tab-soft: #e3c878; } /* brass     */
+#game[data-section="inventory"] { --tab: #5a9440; --tab-soft: #9bc97f; } /* palm      */
+#game[data-section="menu"]      { --tab: #7a6a9c; --tab-soft: #b0a3c9; } /* dusk      */
+#game { --tab: var(--accent); --tab-soft: var(--accent-soft); }
+
+/* ---------- ARCHES, NOT NOTCHES ---------- */
+.panel {
+  border-radius: 0;
+  margin-bottom: 15px;
+}
+.panel > .panel-head {
+  position: relative;
+  background: var(--tab);
+  color: #fff8e7;
+  padding: 9px 16px 11px;
+  /* The verandah arch. */
+  border-radius: 14px 14px 0 0;
+  border: none;
+}
+.panel > .panel-head span,
+.panel > .panel-head .icon { color: #fff8e7; }
+
+/* The awning scallop hanging under every panel header. */
+.panel > .panel-head::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -7px;
+  height: 8px;
+  background-image: radial-gradient(
+    circle at 7px 0, var(--tab) 6.5px, transparent 7px);
+  background-size: 14px 8px;
+  background-repeat: repeat-x;
+}
+
+.panel > *:not(.panel-head) {
+  border-left: none;
+  border-bottom: 2px solid var(--tab-soft);
+  border-radius: 0 0 12px 12px;
+  padding: 14px 14px 12px;
+  background: var(--bg-panel);
+}
+
+/* ---------- CARDS: ROUNDED AND ROPE-EDGED ---------- */
+.card, .gear-slot, .recipe-row, .action-tile, .loot-row, .pick-row {
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  border-left: none;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(.34,1.3,.64,1), background 0.16s ease;
+}
+/* The rope spine — twisted cord rather than a flat bar. */
+.card::before, .action-tile::before, .recipe-row::before {
+  content: "";
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 5px;
+  background-image: repeating-linear-gradient(
+    115deg,
+    var(--tab) 0 3px,
+    color-mix(in srgb, var(--tab) 60%, #000) 3px 6px);
+}
+.card.available::before { background-image: repeating-linear-gradient(115deg, var(--tab) 0 3px, color-mix(in srgb, var(--tab) 55%, #000) 3px 6px); }
+.card.hostile::before   { background-image: repeating-linear-gradient(115deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 55%, #000) 3px 6px); }
+.card.learned::before   { background-image: repeating-linear-gradient(115deg, var(--positive) 0 3px, color-mix(in srgb, var(--positive) 55%, #000) 3px 6px); }
+.card, .action-tile, .recipe-row { padding-left: 15px; }
+
+.card:active, .action-tile:active, .recipe-row:active {
+  transform: scale(0.975);
+  background: var(--bg-raised);
+}
+
+/* ---------- BUTTONS: ARCHED, NOT SHEARED ---------- */
+.choice-btn, .choice {
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
+  padding: 13px 16px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: transform 0.14s cubic-bezier(.34,1.3,.64,1), background 0.14s ease;
+}
+.choice-btn:active, .choice:active { transform: scale(0.97); }
+.choice-btn.primary, .choice.primary,
+.choice-btn.positive, .choice.positive {
+  background: var(--tab);
+  border-color: var(--tab);
+  color: #fff8e7;
+}
+
+/* ---------- THE BACK AFFORDANCE ---------- */
+/* Was a bottom button indistinguishable from real choices.
+   Now a header chevron, always top-left, never in the action
+   list — so "leave this screen" and "do this thing" are never
+   confused for one another. */
+#back-bar {
+  flex: none;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  background: var(--tab);
+  color: #fff8e7;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 2px solid color-mix(in srgb, var(--tab) 65%, #000);
+}
+#back-bar.shown { display: flex; }
+#back-bar:active { filter: brightness(0.9); }
+#back-bar .icon { width: 14px; height: 14px; margin: 0; color: #fff8e7; transform: rotate(180deg); }
+
+/* ---------- BOTTOM NAV, TINTED AND SAFE-AREA AWARE ---------- */
+#bottom-nav {
+  border-top: none;
+  background: var(--bg-raised);
+  box-shadow: 0 -2px 0 var(--tab);
+  /* iPhone home indicator. Without this the bar sits under it. */
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 4px);
+}
+.nav-btn {
+  border-top: none;
+  border-radius: 0;
+  margin-top: 0;
+  padding: 10px 2px 8px;
+  position: relative;
+  transition: color 0.2s ease;
+}
+.nav-btn[data-nav="explore"].on    { color: #2f8f8a; }
+.nav-btn[data-nav="partyscreen"].on{ color: #c4643f; }
+.nav-btn[data-nav="colony"].on   { color: #c49a2f; }
+.nav-btn[data-nav="inventory"].on  { color: #5a9440; }
+.nav-btn[data-nav="menu"].on       { color: #7a6a9c; }
+
+/* The active pill slides and swells rather than snapping. */
+.nav-btn::after {
+  content: "";
+  position: absolute; left: 50%; bottom: 3px;
+  width: 0; height: 3px;
+  background: currentColor;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  transition: width 0.28s cubic-bezier(.34,1.4,.64,1);
+}
+.nav-btn.on::after { width: 26px; }
+.nav-icon {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  transform: none;
+  transition: transform 0.28s cubic-bezier(.34,1.5,.64,1), border-radius 0.28s ease;
+}
+.nav-btn.on .nav-icon { width: 8px; transform: scale(1.55); }
+
+/* ---------- STATUS BAR ---------- */
+#statusbar {
+  border-bottom: 3px solid var(--tab);
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+/* ---------- ACTION BAR ---------- */
+#action-bar {
+  border-top: 2px solid var(--tab-soft);
+  border-radius: 0;
+  background: var(--bg-panel);
+}
+
+/* ---------- TAGS AND CHIPS: PEBBLE SHAPED ---------- */
+.tag, .cond-chip, .filter-chip, .sub-tab {
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.sub-tab { border-radius: 999px; border: 1px solid var(--border); }
+.sub-tab.on { background: var(--tab); border-color: var(--tab); color: #fff8e7; }
+.sub-tabs { border-bottom: none; gap: 6px; padding-bottom: 4px; }
+
+/* The signboard tag keeps its hanging look but softens. */
+.slot-tag {
+  border-radius: 8px 8px 3px 3px;
+  background: var(--tab);
+}
+.slot-tag::before { background: repeating-linear-gradient(90deg, var(--tab) 0 2px, transparent 2px 7px); }
+
+/* ---------- ANIMATION ---------- */
+@keyframes driftIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* ONLY when arriving at a screen, never on a redraw within one.
+   Animating unconditionally made every tap flash the screen. */
+#scene-text.arriving > * { animation: driftIn 0.3s cubic-bezier(.22,1,.36,1) both; }
+#scene-text.arriving > *:nth-child(2) { animation-delay: 0.05s; }
+#scene-text.arriving > *:nth-child(3) { animation-delay: 0.1s; }
+#scene-text.arriving > *:nth-child(4) { animation-delay: 0.15s; }
+#scene-text.arriving > *:nth-child(5) { animation-delay: 0.2s; }
+#scene-text.arriving > *:nth-child(6) { animation-delay: 0.24s; }
+
+/* Tiles cascade rather than all arriving at once. */
+@keyframes tileIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.arriving .action-grid .action-tile { animation: tileIn 0.34s cubic-bezier(.22,1,.36,1) both; }
+.arriving .action-grid .action-tile:nth-child(2) { animation-delay: 0.04s; }
+.arriving .action-grid .action-tile:nth-child(3) { animation-delay: 0.08s; }
+.arriving .action-grid .action-tile:nth-child(4) { animation-delay: 0.12s; }
+.arriving .action-grid .action-tile:nth-child(5) { animation-delay: 0.16s; }
+.arriving .action-grid .action-tile:nth-child(6) { animation-delay: 0.2s; }
+.arriving .action-grid .action-tile:nth-child(7) { animation-delay: 0.24s; }
+.arriving .action-grid .action-tile:nth-child(8) { animation-delay: 0.28s; }
+
+/* Bars fill rather than jumping to their value. */
+.bar-fill { transition: width 0.5s cubic-bezier(.22,1,.36,1); }
+
+/* The section colour itself eases when you change tabs. */
+#game { transition: none; }
+#statusbar, #bottom-nav, #back-bar, #action-bar {
+  transition: box-shadow 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #scene-text.arriving > *, .arriving .action-grid .action-tile { animation: none; }
+  .card, .choice-btn, .nav-btn::after, .nav-icon { transition: none; }
+}
+
+/* ---------- BUTTON INTERNALS ---------- */
+.choice-btn { display: flex; align-items: center; gap: 10px; text-align: left; }
+.btn-label { flex: 1; }
+/* Time cost: an icon on the far right, universally. Never words
+   buried in the action's own description. */
+.btn-time { flex: none; display: flex; align-items: center; opacity: 0.85; }
+.btn-time .icon { width: 15px; height: 15px; margin: 0; }
+.choice-btn.costs-time::after { display: none; }
+.choice-btn.costs-time { border-right: 3px solid var(--tab-soft); }
+
+/* ---------- KILL THE LEFTOVER HEADER BLOCKS ---------- */
+/* A remnant of the old sheared design: a filled rectangle sat on
+   the left edge of every panel header. */
+.panel > .panel-head::before { display: none !important; }
+.panel.accent > .panel-head::before,
+.panel.danger > .panel-head::before { display: none !important; }
+
+/* ---------- DIALOGUE BUTTON RULE ---------- */
+/* Filled = goes somewhere (a shop, a menu, a screen).
+   Outlined = says something or acts in place.
+   Previously these were coloured at random. */
+.choice-btn.opens {
+  background: var(--tab);
+  border-color: var(--tab);
+  color: #fff8e7;
+}
+.choice-btn.opens .icon { color: #fff8e7; }
+.choice-btn.speaks {
+  background: var(--bg-panel);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+/* ---------- ADVANCED TRADE REQUIREMENTS ---------- */
+/* Progress toward something should be visible long before it's
+   reachable — that's what makes it a goal rather than a
+   surprise. */
+.req-row {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) 1fr auto;
+  gap: 8px; align-items: center;
+  padding: 4px 0;
+  font-size: 11px;
+}
+.req-name {
+  display: flex; align-items: center; gap: 5px;
+  color: var(--ink-soft);
+}
+.req-row.met .req-name { color: var(--positive); }
+.req-name .icon { width: 12px; height: 12px; margin: 0; }
+.req-bar {
+  height: 6px; background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px; overflow: hidden;
+}
+.req-fill { display: block; height: 100%; background: var(--tab); }
+.req-row.met .req-fill { background: var(--positive); }
+.req-count {
+  font-variant-numeric: tabular-nums; font-weight: 700;
+  color: var(--ink-soft); min-width: 34px; text-align: right;
+}
+.req-row.met .req-count { color: var(--positive); }
+
+/* An ally with no order — the new failure state to notice. */
+.ally-instinct.waiting {
+  color: var(--danger);
+  opacity: 0.85;
+  font-style: italic;
+}
+
+/* ---------- TURN ORDER, MADE LEGIBLE ---------- */
+/* An unlabelled strip of portraits reads as decoration. It needs
+   a name, slot numbers, and a per-ally ready/waiting mark. */
+.queue-wrap {
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--tab-soft);
+  padding: 6px 0 8px;
+  margin-bottom: 10px;
+}
+.queue-label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 9px; font-weight: 800;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 0 12px 6px;
+}
+.queue-label .icon { width: 11px; height: 11px; margin: 0; }
+
+.queue-unit { position: relative; }
+.queue-slot {
+  position: absolute; top: -2px; left: 2px;
+  font-size: 8.5px; font-weight: 900;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border-radius: 50%;
+  width: 14px; height: 14px; line-height: 14px; text-align: center;
+}
+.queue-state {
+  display: block; margin-top: 2px;
+}
+.queue-state .icon { width: 11px; height: 11px; margin: 0; color: var(--danger); }
+.queue-unit.ready .queue-state .icon { color: var(--positive); }
+.queue-unit.ready .queue-portrait {
+  box-shadow: 0 0 0 2px var(--positive);
+}
+
+/* ===========================================================
+   ENERGY AND EXHAUSTION
+   =========================================================== */
+.energy-track {
+  height: 4px; background: var(--bg);
+  border-radius: 2px; overflow: hidden; margin-top: 2px;
+}
+.energy-fill {
+  height: 100%; background: var(--accent-soft);
+  transition: width 0.4s cubic-bezier(.22,1,.36,1);
+}
+/* An empty bar must LOOK like a problem. Empty reads as neutral,
+   and this is where exhaustion is caused. */
+.energy-track.empty {
+  background: var(--danger);
+  box-shadow: 0 0 5px var(--danger);
+}
+.energy-num { color: var(--ink-soft); }
+.energy-num.spent { color: var(--danger); font-weight: 800; }
+
+.cond-chip.exhausted {
+  background: var(--danger); color: #fff8e7;
+  font-weight: 800; letter-spacing: 0.04em;
+}
+.cond-chip.exhausted .icon { width: 10px; height: 10px; margin: 0 3px 0 0; }
+
+/* ===========================================================
+   LINK UI
+   =========================================================== */
+.queue-unit.in-link .queue-portrait { box-shadow: 0 0 0 2px var(--own); }
+.queue-unit.firing .queue-portrait {
+  box-shadow: 0 0 0 3px var(--own), 0 0 9px var(--own);
+}
+.firing-mark { display: block; }
+.firing-mark .icon { width: 11px; height: 11px; margin: 0; color: var(--accent); }
+
+.link-target-row, .link-ally-row {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.link-target, .link-ally {
+  flex: 1 1 88px; min-width: 88px;
+  padding: 8px 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.link-ally.in {
+  border-color: var(--own);
+  box-shadow: inset 0 0 0 2px var(--own);
+}
+.link-ally.blocked { opacity: 0.45; }
+.la-name, .lt-name { font-weight: 800; font-size: 12px; }
+.la-class, .la-block { font-size: 9.5px; color: var(--ink-soft); }
+.la-block { color: var(--danger); }
+.lt-hp { height: 4px; background: var(--bg); border-radius: 2px; margin: 4px 0; overflow: hidden; }
+.lt-hp-fill { height: 100%; background: var(--danger); }
+.lt-marks { display: flex; gap: 3px; min-height: 14px; }
+.reticle {
+  width: 15px; height: 15px; border-radius: 50%;
+  font-size: 9px; font-weight: 900; line-height: 15px;
+  text-align: center; color: #fff;
+}
+
+/* Fixed slots — adding a participant FILLS one rather than
+   inserting one, so nothing below ever moves. */
+.link-slot {
+  border-left: 4px solid var(--own, var(--border));
+  background: var(--bg-panel);
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 5px;
+  min-height: 44px;
+}
+.link-slot.ghost {
+  border-left-color: var(--border);
+  color: var(--ink-soft);
+  opacity: 0.4;
+  text-align: center;
+  line-height: 30px;
+}
+.ls-top, .ls-bottom { display: flex; align-items: center; gap: 7px; }
+.ls-order {
+  font-size: 9px; font-weight: 900; color: var(--bg);
+  background: var(--own); border-radius: 50%;
+  width: 15px; height: 15px; line-height: 15px; text-align: center;
+}
+.ls-name { font-weight: 800; font-size: 12px; }
+.ls-effect { margin-left: auto; font-size: 11px; color: var(--accent); font-weight: 700; }
+.ls-mod { font-size: 9.5px; color: var(--ink-soft); letter-spacing: 0.06em; text-transform: uppercase; }
+.ls-target { font-size: 10px; color: var(--ink-soft); display: flex; align-items: center; gap: 2px; }
+.ls-target .icon { width: 10px; height: 10px; margin: 0; }
+.ls-arrows { margin-left: auto; display: flex; gap: 8px; font-size: 13px; }
+.ls-arrows span { cursor: pointer; }
+.ls-arrows .dim { opacity: 0.2; }
+
+.link-cost { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.lc-value { font-size: 34px; font-weight: 900; color: var(--accent); }
+.lc-value.short { color: var(--danger); }
+.lc-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+
+.link-seq {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0; border-bottom: 1px dashed var(--border);
+  font-size: 12px;
+}
+.link-seq:last-child { border-bottom: none; }
+.lq-n {
+  background: var(--own); color: #fff;
+  width: 16px; height: 16px; line-height: 16px;
+  border-radius: 50%; text-align: center;
+  font-size: 9px; font-weight: 900;
+}
+.lq-name { font-weight: 700; }
+.lq-what { color: var(--ink-soft); font-size: 10.5px; }
+.lq-mult { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+/* An ally committed to a Link — not awaiting orders. */
+.ally-order.linked {
+  color: var(--accent);
+  font-weight: 700;
+}
+.ally-order.linked .icon { color: var(--accent); }
+
+/* What a link participant actually does, in a sentence. The
+   slot previously showed two proper nouns and explained
+   neither. */
+.ls-what {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+  margin: 3px 0 4px;
+}
+.link-slot { min-height: 62px; }
+
+/* ---------- RESOURCE BANDS ---------- */
+/* A sweet spot you cannot see is a trap, not a mechanic. */
+.res-track { position: relative; }
+.band-mark {
+  position: absolute; top: -1px; bottom: -1px;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.45;
+  z-index: 2;
+}
+.band-mark.overheat { background: var(--danger); opacity: 0.8; }
+.res-track.banded.firedUp .res-fill {
+  background: linear-gradient(90deg, var(--accent-soft), #e8a13f);
+  box-shadow: 0 0 5px #e8a13f;
+}
+.res-track.banded.overheated .res-fill {
+  background: var(--danger);
+  box-shadow: 0 0 7px var(--danger);
+}
+.cond-chip.firedUp { background: #e8a13f; color: #2a1a06; font-weight: 800; }
+.cond-chip.overheated {
+  background: var(--danger); color: #fff8e7; font-weight: 800;
+  animation: overheatPulse 1.1s ease-in-out infinite;
+}
+@keyframes overheatPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(200,60,40,0.7); }
+  50% { box-shadow: 0 0 0 4px rgba(200,60,40,0); }
+}
+
+/* ---------- MONSTER INTEL ---------- */
+.intel-section {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+.intel-head {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 9px; font-weight: 800;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--ink-soft); margin-bottom: 5px;
+}
+.intel-head .icon { width: 11px; height: 11px; margin: 0; }
+.intel-line { font-size: 11.5px; padding: 2px 0 2px 4px; color: var(--ink); }
+
+.loot-row {
+  display: grid;
+  grid-template-columns: 1fr auto 56px 34px;
+  gap: 7px; align-items: center;
+  font-size: 11px; padding: 3px 0;
+}
+.loot-name { font-weight: 600; }
+.loot-amt { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.loot-bar {
+  height: 5px; background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 3px; overflow: hidden;
+}
+.loot-fill { display: block; height: 100%; background: var(--accent-soft); }
+.loot-pct {
+  text-align: right; font-variant-numeric: tabular-nums;
+  font-weight: 700; color: var(--ink-soft);
+}
+
+/* ---------- GARDEN ---------- */
+/* A plant sits on its host like a condition, in green, with the
+   turns it has left. */
+.cond-chip.plant {
+  background: #4f7d3a; color: #f3f7e8; font-weight: 700;
+}
+.cond-chip.plant .icon { width: 10px; height: 10px; margin: 0 3px 0 0; color: #d9f0b8; }
+.garden-line {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10.5px; color: #4f7d3a; font-weight: 700;
+  margin-top: 3px;
+}
+.garden-line .icon { width: 11px; height: 11px; margin: 0; color: #4f7d3a; }
+
+/* ===========================================================
+   COMBAT BARS — bigger, labelled, coloured per character
+   =========================================================== */
+.bar-row { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.bar-tag {
+  flex: none; width: 22px;
+  font-size: 8px; font-weight: 900; letter-spacing: 0.08em;
+  color: var(--ink-soft); text-transform: uppercase;
+}
+.bar-row .res-track, .bar-row .energy-track { flex: 1; }
+.hp-track { height: 8px; }
+.res-track { height: 9px; border-radius: 4px; }
+.energy-track { height: 9px; border-radius: 4px; margin-top: 0; }
+
+/* The class resource wears the CHARACTER'S colour — Tom's bar is
+   Tom-red, Wren's is Wren-purple — so whose bar is whose reads at a
+   glance across the party row. */
+.res-fill { background: var(--own, var(--accent)); }
+/* Energy is always blue, everywhere, for everyone. */
+.energy-fill { background: #3b7dd8; }
+.energy-track.empty { background: #7a1f1f; box-shadow: 0 0 6px #c0392b; }
+
+/* ---------- ON FIRE ---------- */
+/* Fired Up is not a tint — the bar burns. Overheated is worse. */
+@keyframes barFlicker {
+  0%   { filter: brightness(1)   saturate(1);   box-shadow: 0 0 4px #ff9a2e, 0 0 10px rgba(255,120,30,0.55); }
+  50%  { filter: brightness(1.3) saturate(1.4); box-shadow: 0 0 8px #ffc04d, 0 0 18px rgba(255,150,40,0.85); }
+  100% { filter: brightness(1)   saturate(1);   box-shadow: 0 0 4px #ff9a2e, 0 0 10px rgba(255,120,30,0.55); }
+}
+@keyframes emberDrift {
+  from { background-position: 0 0; }
+  to   { background-position: 40px 0; }
+}
+.res-track.banded.firedUp .res-fill {
+  background: linear-gradient(90deg, #ff6a1a, #ffb340, #ff6a1a, #ffd070);
+  background-size: 40px 100%;
+  animation: barFlicker 0.9s ease-in-out infinite, emberDrift 1.4s linear infinite;
+}
+.res-track.banded.overheated .res-fill {
+  background: linear-gradient(90deg, #ff2d1a, #ffffff, #ff2d1a);
+  background-size: 30px 100%;
+  animation: barFlicker 0.35s ease-in-out infinite, emberDrift 0.6s linear infinite;
+}
+.res-track.banded.overheated { box-shadow: 0 0 0 1px #ff4d3a; }
+.band-mark { width: 3px; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) {
+  .res-track.banded .res-fill { animation: none; }
+}
+
+/* Skill tree viewport: fixed height, pans in both directions, so the
+   detail card above it never scrolls away. */
+.tree-viewport {
+  max-height: 46vh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.skill-numbers {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--accent);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+
+/* ---------- THE TIMELINE RULE ---------- */
+.skill-group {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--ink-soft);
+  margin: 10px 0 6px; padding-bottom: 4px;
+  border-bottom: 1px dashed var(--border);
+}
+.skill-group .icon { width: 12px; height: 12px; margin: 0; }
+.skill-group.now { color: var(--accent); border-bottom-color: var(--accent); }
+.cond-chip.ahead { background: var(--accent); color: var(--bg); font-weight: 800; }
+.cond-chip.ahead .icon { width: 10px; height: 10px; margin: 0 3px 0 0; }
+
+/* ===========================================================
+   SHELL v2 — header / centre / nav
+   ===========================================================
+   Appended last so it wins over the older shell rules above.
+   Header: two lines plus the party line. Centre: the only
+   scroller. Nav: contextual buttons left, fixed leave slot
+   right. The leave slot is the only red thing in the shell.
+   =========================================================== */
+
+#head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 1px;
+  align-items: center;
+  padding: 8px 12px 6px;
+  background: var(--bg-raised);
+  border-bottom: 3px solid var(--tab, var(--accent));
+  font-size: 13px;
+}
+.head-l1, .head-l2 {
+  grid-column: 1;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0;
+}
+#head-when { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; white-space: nowrap; color: var(--ink-soft); }
+#head-res { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 3px; }
+#head-res .icon { width: 13px; height: 13px; }
+.head-warn { color: var(--danger); font-weight: 800; margin-left: 8px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 2px; }
+#head-where { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#head-danger { font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; color: var(--ink-soft); }
+#head-danger .icon { width: 13px; height: 13px; color: var(--danger); }
+
+#gear {
+  grid-column: 2; grid-row: 1 / 3; justify-self: end;
+  width: 40px; height: 40px;
+  border: 2px solid var(--tab, var(--accent)); border-radius: 8px;
+  background: transparent; color: var(--tab, var(--accent));
+  font-size: 22px; line-height: 1; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+#gear.on { background: var(--tab, var(--accent)); color: #fff; }
+#gear:disabled { opacity: 0.3; }
+
+#party-line { grid-column: 1 / 3; display: none; gap: 10px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--border-strong); }
+#party-line.active { display: flex; }
+.pm { flex: 1; min-width: 0; }
+.pm-name { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; line-height: 1; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--own, var(--ink)); }
+.pm-bar { height: 5px; background: rgba(0,0,0,0.14); margin-bottom: 2px; position: relative; }
+.pm-bar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
+.pm-bar.hp i { background: #8a2d1f; }
+.pm-bar.hp i.hurt { background: #b8651e; }
+.pm-bar.hp i.critical { background: #d12a2a; }
+.pm-bar.en i { background: #2f5f8a; }
+
+#scene { padding-top: 8px; }
+#scene-text:not(.structured) { padding: 12px 14px; white-space: pre-wrap; }
+
+#nav {
+  flex: none;
+  display: flex; align-items: stretch; gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0));
+  background: var(--bg-panel);
+  border-top: 2px solid var(--border-strong);
+}
+#nav #action-bar {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 0; border: 0; background: transparent;
+  max-height: 42vh; overflow-y: auto;
+  min-height: 46px;
+}
+#nav #action-bar:empty { display: block; }
+#nav #action-bar.row { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+#nav #action-bar.row .choice-btn { flex: 1 1 0; min-width: 0; text-align: center; padding: 11px 6px; }
+#nav #action-bar.row .choice-btn .btn-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nav #action-bar .choice-btn { margin: 0; padding: 11px 14px; }
+
+#leave-btn {
+  flex: 0 0 60px; min-height: 46px; align-self: stretch;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: #a53a2a; border: 2px solid #a53a2a; border-radius: 4px; color: #fff;
+  padding: 4px 2px; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+#leave-btn .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+#leave-btn small { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#leave-btn:disabled { opacity: 0.28; }
+#leave-btn:active:not(:disabled) { filter: brightness(0.85); }
+
+/* Menu screens no longer draw their own big title; the header
+   carries it. Keep the title for world screens that have one. */
+
+/* ---------- Overheard / exchanges / card quotes ---------- */
+.card-quote { font-style: italic; opacity: 0.85; font-size: 14px; padding-top: 2px; }
+.exchange { padding: 10px 14px; display: grid; gap: 6px; }
+.exchange-line { font-size: 15px; line-height: 1.45; }
+.exchange-line.exchange-action { font-style: italic; opacity: 0.75; font-size: 14px; }
+.exchange-who { font-weight: 800; font-variant-caps: all-small-caps; letter-spacing: 0.06em; color: var(--own, inherit); margin-right: 4px; }
+
+/* ---------- ASCII art panels ---------- */
+:root { --art-ink: #4a3b2a; --art-ground: #7a8a3c; --art-water: #4b6f8a; --art-tree: #4f6a35; --art-wood: #8a5a2b; }
+#game.season-thaw     { --art-ground: #7a8a3c; --art-tree: #4f6a35; }
+#game.season-highsun  { --art-ground: #b59a3a; --art-tree: #5e7a2e; }
+#game.season-turning  { --art-ground: #a8702e; --art-tree: #8a5a2b; }
+#game.season-longdark { --art-ground: #8a8f94; --art-tree: #3f4a40; --art-water: #3c5566; }
+pre.art {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12.5px; line-height: 1.15;
+  margin: 0 0 10px; padding: 8px 0 6px;
+  text-align: center; white-space: pre; overflow: hidden;
+  color: var(--art-ink);
+  background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.035));
+  border-bottom: 1px dashed var(--border-strong);
+}
+pre.art .art-ground { color: var(--art-ground); }
+pre.art .art-water  { color: var(--art-water); }
+pre.art .art-tree   { color: var(--art-tree); }
+pre.art .art-wood   { color: var(--art-wood); }
+@media (max-width: 370px) { pre.art { font-size: 11px; } }
+
+/* ---------- per-turn ordering ---------- */
+.queue-unit.acted { opacity: 0.45; }
+.queue-unit.current { outline: 2px solid var(--accent); outline-offset: 2px; }
+.queue-state.now { color: var(--accent); }
+.ally-unit.is-turn { box-shadow: 0 0 0 2px var(--own, var(--accent)); }
+.ally-instinct.now { color: var(--accent); font-weight: 800; }
+.round-log .log-head { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; margin-bottom: 4px; }
+
+/* ---------- art tints (per sprite, per glyph) ---------- */
+pre.art .t-canvas { color: #8a6a3c; }
+pre.art .t-iron   { color: #3b3a3f; }
+pre.art .t-ember  { color: #c0392b; }
+pre.art .t-awning { color: #c8702a; }
+pre.art .t-wood   { color: #7a4f2a; }
+pre.art .t-stone  { color: #6b6a66; }
+pre.art .t-cloth  { color: #7a5aa8; }
+pre.art .t-glass  { color: #3f7f8a; }
+pre.art .t-crop   { color: #a08a2e; }
+pre.art .t-water  { color: var(--art-water); }
+pre.art .t-leaf   { color: var(--art-tree); }
+pre.art .t-smoke  { color: #9a9790; }
+pre.art .t-gold   { color: #b8860b; }
+#game.season-longdark pre.art .t-crop { color: #6f6a55; }
