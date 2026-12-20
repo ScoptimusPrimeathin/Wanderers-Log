@@ -1,6 +1,6 @@
 # Wanderer's Log — State of the Game
 
-**Build v115 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
+**Build v116 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
 
 Goal, unchanged: a debt colony on an island with a dungeon at its centre. Two halves, Persona-style: walk the town, talk to people, order work, throw events; take a party into the ruins for monsters, puzzles, learning, treasure. Pay the collectors monthly, then in full, then something larger.
 
@@ -35,6 +35,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 | ● | **Wren rewritten (masks).** 45 lines, 19 reactions, four borrowed voices plus their own, five events. They/them. | v113 |
 | ● | **Bram rewritten.** 109 lines (about 60 reactions), five events on the Helga arc; locket tell; `{ally}` names in combat lines. Verified in a headless fight and event check. | v114 |
 | ● | **Skill-tree crash fixed.** Trades with no tree (Cook, Hunter, Physician, advanced trades) used to break the tree screen; they now say there's no tree yet. Found by a random-tap run; nothing else turned up. | v115 |
+| ● | **First iPhone playtest fixes.** Mira's food line no longer prints code; opening the muster screen no longer makes everyone speak or locks them out of project work for the day; picked people's reactions show on their muster card; "Around camp today" only in the main camp area; worker "tap to change" works on the whole row; "Ask" button; one way into the commander tree (via Growth); header covers the status-bar strip and the doubled bottom inset is gone. | v116 |
 
 ## 3. Where each system stands
 
@@ -100,15 +101,18 @@ Marie's stall mechanic · per-trade work comments (wait for Tier 0 jobs) · comb
 
 ## 6. Small fixes waiting for the next build
 
+- **Waiting on Scott:** the talk-menu layout. Menus differ by person (Bram, Fen and Odile still use hand-written start menus; button count changes the layout from a row to a stack). Scott likes Tom's stacked layout and has a rotating-options idea to explain before this is reworked.
+- **Unconfirmed on a real phone:** whether the v116 header change fully removes the gradient under the iPhone status bar. It can't be checked from the build machine.
+
 - **Bug:** `<Player>` is never replaced; it shows literally in four Mira/Wren lines (and Bram's). There's no player name in the game yet. Decided (Scott, 18 Dec): the player enters a name at the start of a playthrough, once a game start exists. Keep the `<Player>` lines; not urgent until most of the game is done.
 
 ## 7. Docs and where they stand
 
 | File | Status |
 |---|---|
-| STATE-OF-THE-GAME.md | This file. Current at v115. |
+| STATE-OF-THE-GAME.md | This file. Current at v116. |
 | plans/PLAN-TO-WEDNESDAY.md | Plan of attack, 20–23 Dec: classes before trees, dungeon depth alongside. |
-| DESIGN.md | Current. Build log runs to v115; some older sections predate per-turn combat. |
+| DESIGN.md | Current. Build log runs to v116; some older sections predate per-turn combat. |
 | NPC-GUIDE.md | Current method. |
 | NPC-REWORK.md | Raw material and draft stances for Bram, Fen, Odile, as suggestions only (Scott is reworking the characters freely). Tom, Mira, Wren sections are history. |
 | NPC-GUIDE.md, Step 10 | Any character can work any class; trade lines are optional extras gated with `trade:`. |

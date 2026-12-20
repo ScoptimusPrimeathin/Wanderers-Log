@@ -222,7 +222,7 @@ function renderProjectPreview() {
   const chosen = preview.workerId;
   body += statRow(crew.length ? "check" : "lock", "Worker",
     chosen ? npcs[chosen].name + (crew.length > 1 ? " · tap to change" : "") : "nobody free",
-    crew.length ? "positive" : "danger");
+    crew.length ? "positive" : "danger", crew.length > 1 ? "pickWorker" : null);
   if (chosen) {
     body += statRow("person", "Occupies", `${npcs[chosen].firstName || npcs[chosen].name} until Day ${state.day + days} — no expeditions`);
     const blocks = isLevel
@@ -265,7 +265,6 @@ function renderProjectPreview() {
       preview.workerId = crew[(i + 1) % crew.length];
       render();
     };
-    html = html.replace('<span class="stat-row-label">' + icon("check") + 'Worker</span>', '<span class="stat-row-label" data-action="pickWorker">' + icon("check") + 'Worker</span>');
   }
 
   // ---------- SUB-UPGRADES ----------

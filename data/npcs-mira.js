@@ -48,7 +48,7 @@
     // ---- WARY: work ----
     { when: ["atWork"], maxRegard: 19, text: "\"I will spend some time taking stock of the community's provisions and have a report in your hands as soon as possible.\"" },
     { when: ["atWork"], maxRegard: 19, text: "\"The count is done and complete. Whether you appreciate the findings is not for me to decide.\"" },
-    { when: ["atWork", "foodLow"], maxRegard: 47, text: (s) => `"The provisions will last ${getFoodDays(s)} days at current use. I would suggest we look into other methods of acquiring more food."` },
+    { when: ["atWork", "foodLow"], maxRegard: 47, text: (s) => `"The provisions will last ${getFoodDays(s)} day${getFoodDays(s) === 1 ? "" : "s"} at current use. I would suggest we look into other methods of acquiring more food."` },
     { when: ["atWork", "workFirstDay"], maxRegard: 47, text: "\"I have just started. There is nothing to report yet, so please let me continue in peace.\"" },
     { when: ["atWork", "workPartway"], maxRegard: 47, text: "\"It is in progress. I will let you know when there is something of note.\"" },
     { when: ["atWork", "workLastDay"], maxRegard: 47, text: "\"I still have one more day. Let me use it.\"" },
@@ -92,7 +92,7 @@
     // ---- WARM: the narration changes sides ----
     { when: ["morning"], minRegard: 20, maxRegard: 47, text: "\"Hey <Player>!\" Unlike usual, there is a distinct lack of disdain in her greeting." },
     { when: ["morning"], minRegard: 20, maxRegard: 47, text: "\"How are you doing this fine morning?\" She has a genuine smile this time." },
-    { when: ["atWork"], minRegard: 20, text: (s) => `"We have ${getFoodDays(s)} days of provisions, but I think we can stretch it out further, if you want to hear my proposal?"` },
+    { when: ["atWork"], minRegard: 20, text: (s) => `"We have ${getFoodDays(s)} day${getFoodDays(s) === 1 ? "" : "s"} of provisions, but I think we can stretch it out further, if you want to hear my proposal?"` },
     { when: ["offDuty"], minRegard: 20, maxRegard: 47, text: "\"Please, let's talk about something. I can't stand the silence. It can be the weather for all I care.\"" },
     { when: ["offDuty"], minRegard: 20, maxRegard: 47, text: "\"Do you know what I used to be? Loud. I was loud about things. I made my opinion heard. Now I take stock and keep my mouth shut. Funny how that happens.\"" },
     { when: ["offDuty"], minRegard: 20, maxRegard: 47, text: "\"I used to be vocal about my issues. Then I started working for the government and was shocked at how quickly I chose to shut up. Younger me would be quite disappointed.\"" },

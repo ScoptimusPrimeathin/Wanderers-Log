@@ -1,6 +1,6 @@
 # Wanderer's Log — Design Document
 
-**Cache version:** v115
+**Cache version:** v116
 **Last updated:** this push
 
 A text-based colony-management RPG, built as an offline-capable PWA.
@@ -1079,3 +1079,14 @@ Known: `<Player>` is never substituted (no player name exists); it shows literal
 - `getTreeSubject` drops fact rows with no value, so trades without a `role` no longer show "Role: undefined".
 - Found by a random-tap run (about 2,400 taps over three new games) on v114; that was the only page error. Verified on v115: all 13 trades open their tree screen with no errors, the player tree opens, and two more random-tap runs found nothing.
 
+
+## v116 — fixes from the first iPhone playtest
+
+- **Line text can be a function.** `pickContextualLine` now resolves `text: (s) => ...` before returning, so every caller gets a string. Mira's food-days line printed its own source code on the Talk screen. Her two food lines also say "1 day", not "1 days".
+- **Muster screen side effects.** The "In camp" cards probed availability by calling `addToExpedition` and then removing the person. That fired a `mustered` bark for everyone not picked (the Bram/Tom lines in "Around camp today") and put everyone in `tookOutToday`, so just opening the muster screen left nobody able to work a project that day. New `canAddToExpedition` does the checks with no side effects. `tookOutToday` is now set in `beginRun`, when the party leaves, so picking someone and standing them down costs nothing. The `mustered` reaction is stored in `state.musterSaid[npcId]` and shown on that person's "Going with you" card; it no longer goes into `state.heard`.
+- **"Around camp today"** shows only at the root of the places tree (the main camp area), not in every camp building and site. A job board can show it later.
+- **Worker "tap to change"**: only the label half of the row was wired, and only by string-replacing the HTML. `statRow(icon, label, value, tone, action)` takes an optional action and makes the whole row tappable; the project preview uses it.
+- **Start-menu work button** reads "Ask" (was "Ask about work" / "Ask about the work"); button space is tight. The topic labels under Talk are unchanged.
+- **Party hub**: the "Your own tree" tile is gone; the commander tree is reached through Growth, which lists "You" first. An odd last tile now spans the row.
+- **iPhone safe areas**: `#game` no longer pads top and bottom. The header takes the top inset (so the strip under the status bar is header-coloured instead of page-coloured, which read as a gradient) and `#nav` already took the bottom inset, which was being counted twice and left an empty band under the buttons. `height: 100dvh` with `100vh` fallback.
+- Verified with Playwright at iPhone 13 size on the real index.html: Mira's food line renders as text over 60 renders with no `=>`; opening the muster screen leaves `tookOutToday` and `state.heard` empty; picking two people shows both reactions on their cards; tapping the worker value cycles Mira → Tom → Mira; "Around camp today" shows at the camp root only; no page errors.

@@ -303,11 +303,13 @@ function renderMuster() {
       : hpFrac <= 0.6 ? tag("Injured", "danger", "heart") : "";
 
     addBreakdown(npcId);
+    const said = state.musterSaid && state.musterSaid[npcId];
     return `<div class="card available" data-action="drop:${npcId}">
       <div class="card-head">
         <span class="card-title">${icon("person")}${esc(npcs[npcId].name)}</span>
         <span class="card-meta">${esc(classes[npcs[npcId].classId].name)}</span>
       </div>
+      ${said ? `<div class="card-body card-quote">${esc(said)}</div>` : ""}
       <div class="card-body">${bar("Health", getNpcHp(state, npcId), getMaxHp(state, npcId), "auto", "heart")}</div>
       <div class="card-foot">${tag(describeRelationship(state, npcId), "accent", "chain")}${hurtChip}${tag("Tap to stand down", "", "arrowRight")}</div>
     </div>`;
@@ -319,8 +321,7 @@ function renderMuster() {
   const availableCards = Object.keys(state.roster)
     .filter((id) => state.roster[id] && !isInParty(state, id))
     .map((npcId) => {
-      const probe = addToExpedition(state, npcId);
-      if (probe.ok) removeFromExpedition(state, npcId); // probe only, don't commit
+      const probe = canAddToExpedition(state, npcId);
 
       const assignment = getProjectFor(state, npcId);
       let chips = tag(describeRelationship(state, npcId), "", "chain");

@@ -122,6 +122,26 @@ function recruitToRoster(state, npcId) {
 // Returns a reason string on failure so the UI can explain,
 // rather than a button that silently does nothing.
 function addToExpedition(state, npcId) {
+  const check = canAddToExpedition(state, npcId);
+  if (!check.ok) return check;
+
+  state.party.push(npcId);
+  // Their reaction to being picked goes on their card in the
+  // muster screen, not into "around camp today": it is said to
+  // you, now, at the muster.
+  state.musterSaid = state.musterSaid || {};
+  const said = typeof pickBark === "function" ? pickBark(state, npcId, "mustered") : null;
+  if (said) state.musterSaid[npcId] = said; else delete state.musterSaid[npcId];
+  // Being picked is not going out: tookOutToday is set in beginRun,
+  // when the party actually leaves (v116).
+  return { ok: true };
+}
+
+// FUNCTION: canAddToExpedition
+// The same checks as addToExpedition with no side effects, so the
+// muster screen can ask "could they come?" for every card without
+// putting anyone in the party or making them speak.
+function canAddToExpedition(state, npcId) {
   if (isInParty(state, npcId)) return { ok: false, reason: "Already with you." };
   if (!isInRoster(state, npcId)) return { ok: false, reason: "Hasn't agreed to travel with you." };
   if (state.party.length >= getPartyLimit(state)) {
@@ -131,15 +151,12 @@ function addToExpedition(state, npcId) {
   if (unavailable && unavailable.blocksExpedition) {
     return { ok: false, reason: unavailable.reason };
   }
-
-  state.party.push(npcId);
-  if (typeof townBark === "function") townBark(state, npcId, "mustered");
-  if (!state.tookOutToday.includes(npcId)) state.tookOutToday.push(npcId);
   return { ok: true };
 }
 
 function removeFromExpedition(state, npcId) {
   state.party = state.party.filter((id) => id !== npcId);
+  if (state.musterSaid) delete state.musterSaid[npcId];
 }
 
 // FUNCTION: disbandExpedition
@@ -147,6 +164,7 @@ function removeFromExpedition(state, npcId) {
 // to their own work and their own schedule.
 function disbandExpedition(state) {
   state.party = [];
+  state.musterSaid = {};
 }
 
 function clearTookOutToday(state) {
