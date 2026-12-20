@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Wanderer's Log</title>
+
+  <!-- This tells iOS "treat me like an app" once added to the home screen -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Wanderer's Log">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#f3e6c4">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="game">
+    <!-- HEADER. Two lines plus an optional party line. Line 1: date
+         on the left, gold and any warnings on the right, hugging the
+         menu button. Line 2: where you are, and danger when it
+         applies. The gear opens the menu; tapping it again returns
+         you to wherever you were. -->
+    <header id="head">
+      <div class="head-l1"><span id="head-when"></span><span id="head-res"></span></div>
+      <div class="head-l2"><span id="head-where"></span><span id="head-danger"></span></div>
+      <button id="gear" aria-label="Menu">&#8801;</button>
+      <div id="party-line"></div>
+    </header>
+
+    <!-- CENTRE. The only scrolling region. Everything you DO here
+         lives in it: cards, people, choices. -->
+    <main id="scene">
+      <div id="scene-text">Loading...</div>
+    </main>
+
+    <!-- NAV. The bottom row is for moving through the game: next
+         page, next room, out. Contextual buttons on the left; the
+         leave slot is fixed on the right, always the same colour.
+         It is the only red thing in the shell. -->
+    <div id="nav">
+      <div id="action-bar"></div>
+      <button id="leave-btn" aria-label="Leave" disabled></button>
+    </div>
+
+    <input type="file" id="file-input" accept=".json" style="display:none">
+  </div>
+
+  <!--
+    ORDER MATTERS HERE. Each <script> tag runs top-to-bottom the
+    moment the browser reaches it, and later files can use
+    anything defined by earlier ones.
+      1. Data files first — they just define objects like
+         `locations`, with no dependencies on anything else.
+      2. combat.js — uses `monsters` and `items`.
+      3. game.js — defines the engine (state, rendering, the
+         hook system) but does NOT start the game yet.
+      4. systems/*.js — each one sets its own default state
+         fields and registers its own hooks. They need game.js
+         loaded first (for `state` and `registerLocationChangeHook`
+         to exist), and need to run BEFORE main.js.
+      5. main.js — actually starts the game (loads the save,
+         draws the first screen). Always last.
+  -->
+  <script src="data/locations.js"></script>
+  <script src="data/places.js"></script>
+  <script src="data/art.js"></script>
+  <script src="data/exchanges.js"></script>
+  <script src="data/npcs.js"></script>
+  <script src="data/monsters.js"></script>
+  <script src="data/items.js"></script>
+  <script src="data/buildings.js"></script>
+  <script src="data/places-buildings.js"></script>
+  <script src="data/commissions.js"></script>
+  <script src="data/traits.js"></script>
+  <script src="data/districts.js"></script>
+  <script src="data/classes.js"></script>
+  <script src="data/skills.js"></script>
+  <script src="data/plants.js"></script>
+  <script src="data/skilltrees.js"></script>
+  <script src="data/playertree.js"></script>
+  <script src="data/commander.js"></script>
+  <script src="data/elements.js"></script>
+  <script src="data/behaviours.js"></script>
+  <script src="data/voices.js"></script>
+  <script src="data/npcs-marie.js"></script>
+  <script src="data/npcs-tom.js"></script>
+  <script src="data/npcs-mira.js"></script>
+  <script src="data/npcs-wren.js"></script>
+  <script src="data/npcs-bram.js"></script>
+  <script src="data/conversation.js"></script>
+  <script src="data/bondtypes.js"></script>
+  <script src="data/linkeffects.js"></script>
+  <script src="data/recruits.js"></script>
+  <script src="data/ordinances.js"></script>
+  <script src="data/descent.js"></script>
+  <script src="data/dungeons.js"></script>
+  <script src="data/recipes.js"></script>
+  <script src="data/armorskills.js"></script>
+  <script src="data/milestones.js"></script>
+  <script src="data/schemas.js"></script>
+  <script src="ui.js"></script>
+  <script src="combat.js"></script>
+  <script src="game.js"></script>
+  <script src="systems/traits.js"></script>
+  <script src="systems/buildings.js"></script>
+  <script src="systems/economy.js"></script>
+  <script src="systems/districts.js"></script>
+  <script src="systems/time.js"></script>
+  <script src="systems/relationships.js"></script>
+  <script src="systems/bonds.js"></script>
+  <script src="systems/npcxp.js"></script>
+  <script src="systems/equipment.js"></script>
+  <script src="systems/elements.js"></script>
+  <script src="systems/recruitment.js"></script>
+  <script src="systems/ordinances.js"></script>
+  <script src="systems/tutorials.js"></script>
+  <script src="systems/encounters.js"></script>
+  <script src="systems/dungeon.js"></script>
+  <script src="systems/discovery.js"></script>
+  <script src="systems/minigames.js"></script>
+  <script src="systems/crafting.js"></script>
+  <script src="systems/production.js"></script>
+  <script src="systems/content.js"></script>
+  <script src="systems/dayreport.js"></script>
+  <script src="systems/availability.js"></script>
+  <script src="systems/library.js"></script>
+  <script src="systems/classchange.js"></script>
+  <script src="systems/milestones.js"></script>
+  <script src="systems/profile.js"></script>
+  <script src="systems/projects.js"></script>
+  <script src="systems/skilltree.js"></script>
+  <script src="systems/command.js"></script>
+  <script src="systems/ai.js"></script>
+  <script src="systems/schedules.js"></script>
+  <script src="systems/party.js"></script>
+  <script src="systems/backpack.js"></script>
+  <script src="systems/commissions.js"></script>
+  <!-- Screen rendering, split out of game.js by area. These are
+       presentation only and must load AFTER game.js (which owns
+       render(), setScene, and the component plumbing) but BEFORE
+       main.js starts the game. -->
+  <script src="systems/heat.js"></script>
+  <script src="systems/quartermaster.js"></script>
+  <script src="systems/listener.js"></script>
+  <script src="systems/botany.js"></script>
+  <script src="systems/energy.js"></script>
+  <script src="systems/bondtypes.js"></script>
+  <script src="systems/links.js"></script>
+  <script src="systems/bonusactions.js"></script>
+  <script src="systems/behaviour.js"></script>
+  <script src="systems/voice.js"></script>
+  <script src="systems/conversation.js"></script>
+  <script src="systems/barks.js"></script>
+  <script src="systems/exchanges.js"></script>
+  <script src="systems/npcevents.js"></script>
+  <script src="systems/hiring.js"></script>
+  <script src="systems/debt.js"></script>
+  <script src="systems/dayend.js"></script>
+  <script src="ui/screens-colony.js"></script>
+  <script src="ui/screens-party.js"></script>
+  <script src="ui/screens-combat.js"></script>
+  <script src="ui/screens-dungeon.js"></script>
+  <script src="ui/screens-menu.js"></script>
+  <script src="ui/screens-editor.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
