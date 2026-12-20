@@ -118,8 +118,14 @@ function scoreAction(state, npcId, skill, target, context) {
     // Appealing mainly when they're short on resource to do
     // anything interesting — otherwise it's a dull turn.
     const resource = classes[npcs[npcId].classId].resource;
-    const current = self ? self.resources[resource.id] : 0;
-    score += (1 - current / resource.max) * 30;
+    // Classes with no resource (Botanist, the Tier 0 classes) get a
+    // flat middling appeal rather than a crash (v119).
+    if (resource) {
+      const current = self ? self.resources[resource.id] : 0;
+      score += (1 - current / resource.max) * 30;
+    } else {
+      score += 10;
+    }
     score -= stats.aggression * 0.2; // aggressive people hate standing around
   }
 

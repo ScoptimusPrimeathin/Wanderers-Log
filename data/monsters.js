@@ -182,6 +182,9 @@ const monsters = {
     ],
     threat: 40,
     isBoss: true,
+    // The first promotion medal (CLASSES-SPEC.md). Only on its
+    // first defeat; arena rematches don't repeat it.
+    firstKillDrops: ["medalBronze"],
     // Rules beat phases: see data/behaviours.js for the full
     // condition list and systems/behaviour.js for evaluation.
     behaviour: [

@@ -265,7 +265,7 @@ const SCREEN_TITLES = {
   ordinances: "GOVERNANCE",
   production: "OUTPUT",
   library: "LIBRARY",
-  classchange: "TRADES",
+  classchange: "CLASSES",
   crafting: "CRAFTING",
   editor: "EDITOR",
   savemenu: "DATA",
@@ -1894,6 +1894,7 @@ document.getElementById("file-input").onchange = (event) => {
   reader.onload = () => {
     // `reader.result` holds the text once reading finishes.
     state = JSON.parse(reader.result);
+    setupClassLevels(state);
     saveToLocalStorage();
     render();
   };

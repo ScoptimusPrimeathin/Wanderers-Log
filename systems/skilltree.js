@@ -439,7 +439,7 @@ function getTreeSubject(state, subjectId) {
       cls.resource
         ? ["Resource", cls.resource.name,
             cls.resource.id === "heat" ? "flame" : cls.resource.id === "supply" ? "pack" : "eye"]
-        : ["Resource", "the garden", "star"],
+        : ["Resource", npcs[subjectId].classId === "botanist" ? "the garden" : "none", "star"],
       ["Standing", describeRelationship(state, subjectId), "chain"],
       ["Health", `${getNpcHp(state, subjectId)}/${getMaxHp(state, subjectId)}`, "heart"],
       ["Points", String(getSkillPoints(state, subjectId)), "star"]

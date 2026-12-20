@@ -44,74 +44,218 @@ function countClassPractitioners(state, classId) {
   return Object.keys(npcs).filter((id) => npcs[id].classId === classId).length;
 }
 
-function canChangeClass(state, npcId, newClassId) {
-  if (!classes[newClassId]) return { ok: false, reason: "No such trade." };
+// ===========================================================
+// v119 — CLASS LEVELS AND PROMOTION (docs/CLASSES-SPEC.md)
+// ===========================================================
+// Two ways into a class:
+//   SWITCH  — a class they've already learned (level 1+). Free.
+//   PROMOTE — a new class at Tier 1+. Needs the levels in
+//             data/promotions.js, a medal of the tier's rarity
+//             (used up), the building that teaches it if there is
+//             one, and the class's requiresFlag if it has one.
+// Both bank the tree they're leaving and restore the one they
+// return to, and neither can happen mid-expedition.
 
-  // ADVANCED trades have their own gate — per-person mastery
-  // rather than a colony-wide unlock. Routing them through
-  // isClassUnlocked meant they could never be taken at all.
-  if (classes[newClassId].advanced) {
-    const adv = canLearnAdvanced(state, npcId, newClassId);
-    if (!adv.ok) return adv;
-  } else if (!isClassUnlocked(state, newClassId)) {
-    return { ok: false, reason: "Nobody here knows this trade yet." };
-  }
-  if (npcs[npcId].classId === newClassId) return { ok: false, reason: "Already their trade." };
-
-  const unavailable = getUnavailability(state, npcId);
-  if (unavailable && unavailable.blocksWork) {
-    return { ok: false, reason: unavailable.reason };
-  }
-  if (isInParty(state, npcId)) {
-    return { ok: false, reason: "Not while they're in the field with you." };
-  }
-
-  // Changing trade is a decision, not a toggle — it costs the
-  // colony real money to re-equip and re-train someone.
-  if (!canAfford(state, "gold", getClassChangeCost(state, npcId))) {
-    return { ok: false, reason: `Needs ${getClassChangeCost(state, npcId)} gold.` };
-  }
-  return { ok: true };
+// The building that teaches a class, if any (data/buildings.js
+// `unlocksClass`). Classes no building teaches need none.
+function getTeachingBuilding(classId) {
+  return Object.keys(buildings).find((bid) =>
+    buildings[bid].unlocksClass && buildings[bid].unlocksClass.classId === classId) || null;
 }
 
-// FUNCTION: getClassChangeCost
-// Rises with how much they've invested in their current trade —
-// abandoning a master smith wastes more than abandoning a novice.
+function hasLearnedClass(state, npcId, classId) {
+  return getClassLevel(state, npcId, classId) > 0;
+}
+
+function countItem(state, itemId) {
+  return state.inventory.filter((id) => id === itemId).length;
+}
+
+// FUNCTION: getPromotionRows
+// Every requirement for promoting this person into this class, as
+// rows the Classes screen can draw: { label, have, need, met }.
+function getPromotionRows(state, npcId, classId) {
+  const promo = PROMOTIONS[classId];
+  if (!promo || !promo.tier) return [];
+  const rows = [];
+  Object.keys(promo.levels || {}).forEach((req) => {
+    const have = getClassLevel(state, npcId, req);
+    rows.push({ label: classes[req].name, have: have, need: promo.levels[req], met: have >= promo.levels[req] });
+  });
+  const medal = MEDAL_FOR_TIER[promo.tier];
+  if (medal) {
+    const have = countItem(state, medal);
+    rows.push({ label: items[medal].name, have: Math.min(have, 1), need: 1, met: have >= 1, kind: "medal" });
+  }
+  const teacher = getTeachingBuilding(classId);
+  if (teacher && !isClassUnlocked(state, classId)) {
+    rows.push({ label: buildings[teacher].name + " built", have: 0, need: 1, met: false, kind: "building" });
+  }
+  if (classes[classId].requiresFlag && state.flags[classes[classId].requiresFlag] !== true) {
+    rows.push({ label: "Something not yet found on the island", have: 0, need: 1, met: false, kind: "flag" });
+  }
+  return rows;
+}
+
+function canChangeClass(state, npcId, newClassId) {
+  if (!classes[newClassId]) return { ok: false, reason: "No such trade." };
+  if (npcs[npcId].classId === newClassId) return { ok: false, reason: "Already their class." };
+
+  const unavailable = getUnavailability(state, npcId);
+  if (unavailable && unavailable.blocksWork) return { ok: false, reason: unavailable.reason };
+  if (isInParty(state, npcId)) return { ok: false, reason: "Not while they're in the field with you." };
+
+  if (hasLearnedClass(state, npcId, newClassId)) return { ok: true, kind: "switch" };
+
+  const tier = classes[newClassId].tier || 0;
+  // Tier 0 classes are open to anyone, from level 1.
+  if (tier === 0) return { ok: true, kind: "switch" };
+
+  const short = getPromotionRows(state, npcId, newClassId).find((r) => !r.met);
+  if (short) {
+    const reason = short.kind === "medal" ? `Needs a ${short.label}.`
+      : short.kind === "building" ? `Needs the ${short.label.replace(/ built$/, "")}.`
+      : short.kind === "flag" ? "Nobody here knows this is possible yet."
+      : `Needs ${short.label} ${short.need}. They have ${short.have}.`;
+    return { ok: false, reason: reason, kind: "promote" };
+  }
+  return { ok: true, kind: "promote" };
+}
+
+// Kept for anything that still asks; switching and promotion cost
+// no gold since v119.
 function getClassChangeCost(state, npcId) {
-  const invested = getUnlockedNodes(state, npcId).length;
-  return 40 + invested * 15;
+  return 0;
 }
 
 // FUNCTION: changeClass
-// Banks the current class's progress, restores any previously
-// banked progress in the new class, and swaps the trade.
+// Switch or promote. Banks the current class's tree, restores the
+// new one's, and records the live class in the save.
 function changeClass(state, npcId, newClassId) {
-  if (!canChangeClass(state, npcId, newClassId).ok) return false;
+  const check = canChangeClass(state, npcId, newClassId);
+  if (!check.ok) return false;
 
-  spendResource(state, "gold", getClassChangeCost(state, npcId));
+  if (check.kind === "promote") {
+    const medal = MEDAL_FOR_TIER[classes[newClassId].tier];
+    state.inventory.splice(state.inventory.indexOf(medal), 1);
+  }
 
   const oldClassId = npcs[npcId].classId;
   if (!state.bankedClasses[npcId]) state.bankedClasses[npcId] = {};
-
-  // Bank what they're leaving behind.
   state.bankedClasses[npcId][oldClassId] = {
     nodes: (state.skillNodes[npcId] || []).slice(),
     points: getSkillPoints(state, npcId)
   };
-
-  // Restore whatever they'd previously built in the new trade.
   const banked = state.bankedClasses[npcId][newClassId];
   state.skillNodes[npcId] = banked ? banked.nodes.slice() : [];
   state.skillPoints[npcId] = banked ? banked.points : 0;
 
-  npcs[npcId].classId = newClassId;
+  if (!state.classLevels[npcId]) state.classLevels[npcId] = {};
+  if (!state.classLevels[npcId][newClassId]) state.classLevels[npcId][newClassId] = 1;
 
-  // Their live class is part of the save, since npcs[] is rebuilt
-  // from data on load and would otherwise revert.
+  npcs[npcId].classId = newClassId;
   state.npcClassOverride = state.npcClassOverride || {};
   state.npcClassOverride[npcId] = newClassId;
 
+  const name = npcs[npcId].firstName || npcs[npcId].name;
+  if (check.kind === "promote") {
+    reportDayEvent(state, "good", `${name} was promoted to ${classes[newClassId].name}.`);
+  }
   return true;
+}
+
+// FUNCTION: noticePromotions
+// Called after a level-up. Says once, in the day report, when
+// someone first has the levels for a promotion, so it isn't missed.
+function noticePromotions(state, npcId) {
+  if (!state.roster[npcId]) return; // only people who have joined you
+  state.promotionNoticed = state.promotionNoticed || {};
+  Object.keys(PROMOTIONS).forEach((classId) => {
+    const promo = PROMOTIONS[classId];
+    if (!promo.tier || hasLearnedClass(state, npcId, classId)) return;
+    const key = npcId + ":" + classId;
+    if (state.promotionNoticed[key]) return;
+    const levelsMet = Object.keys(promo.levels || {}).every((req) =>
+      getClassLevel(state, npcId, req) >= promo.levels[req]);
+    if (!levelsMet) return;
+    state.promotionNoticed[key] = true;
+    const name = npcs[npcId].firstName || npcs[npcId].name;
+    reportDayEvent(state, "good",
+      `${name} has the experience to become a ${classes[classId].name}. It takes a ${items[MEDAL_FOR_TIER[promo.tier]].name}.`);
+  });
+}
+
+// FUNCTION: bankPrerequisites
+// Fills `map` with every level needed to qualify for `classId`,
+// all the way down to Tier 0, keeping the higher number.
+function bankPrerequisites(map, classId) {
+  const promo = PROMOTIONS[classId];
+  if (!promo || !promo.levels) return map;
+  Object.keys(promo.levels).forEach((req) => {
+    map[req] = Math.max(map[req] || 0, promo.levels[req]);
+    bankPrerequisites(map, req);
+  });
+  return map;
+}
+
+// FUNCTION: setupClassLevels
+// Runs once per save, after it loads (main.js). A NEW game puts
+// the starting crew at Tier 0 with their story trade's levels
+// banked; everyone else keeps their trade with its prerequisites
+// banked behind it. An OLD save keeps every trade as it was: the
+// person's single level becomes their current class's level.
+function setupClassLevels(state) {
+  // Reapply class overrides first; npcs[] is fresh from data.
+  // (Before v119 this ran before the save loaded, so a changed
+  // trade reverted on every reload.)
+  Object.keys(state.npcClassOverride || {}).forEach((npcId) => {
+    if (npcs[npcId]) npcs[npcId].classId = state.npcClassOverride[npcId];
+  });
+  if (state.classLevelsReady) return;
+
+  const oldSave = Object.keys(state.npcLevel || {}).length > 0 || state.day > 1;
+  state.classLevels = state.classLevels || {};
+  state.classXp = state.classXp || {};
+  state.calling = state.calling || {};
+  state.npcClassOverride = state.npcClassOverride || {};
+
+  Object.keys(npcs).forEach((npcId) => {
+    const trade = npcs[npcId].classId;
+    if (!trade || !classes[trade] || state.classLevels[npcId]) return;
+    state.calling[npcId] = trade;
+    const map = bankPrerequisites({}, trade);
+
+    if (!oldSave && STARTING_CREW.indexOf(npcId) !== -1 && (classes[trade].tier || 0) > 0) {
+      // Tier 0 active: whichever Tier 0 class they've done most of.
+      const tier0 = ["warrior", "explorer", "medic"];
+      let active = tier0.reduce((best, c) => ((map[c] || 0) > (map[best] || 0) ? c : best), "warrior");
+      if (!map[active]) map[active] = 1;
+      state.classLevels[npcId] = map;
+      npcs[npcId].classId = active;
+      state.npcClassOverride[npcId] = active;
+    } else {
+      map[trade] = Math.max(1, state.npcLevel ? (state.npcLevel[npcId] || 1) : 1);
+      state.classLevels[npcId] = map;
+      if (oldSave && state.npcXp && state.npcXp[npcId]) {
+        state.classXp[npcId] = { [trade]: state.npcXp[npcId] };
+      }
+    }
+
+    // One tree point per level beyond 1 in each banked class, waiting
+    // in that class's tree. The active class's points stay as they are
+    // on an old save (they were earned the old way).
+    const active = npcs[npcId].classId;
+    if (!state.bankedClasses[npcId]) state.bankedClasses[npcId] = {};
+    Object.keys(state.classLevels[npcId]).forEach((c) => {
+      const pts = state.classLevels[npcId][c] - 1;
+      if (c === active) {
+        if (!oldSave && pts > 0) state.skillPoints[npcId] = (state.skillPoints[npcId] || 0) + pts;
+      } else if (!state.bankedClasses[npcId][c]) {
+        state.bankedClasses[npcId][c] = { nodes: [], points: pts };
+      }
+    });
+  });
+  state.classLevelsReady = true;
 }
 
 // FUNCTION: getBankedSummary
@@ -126,9 +270,7 @@ function getBankedSummary(state, npcId, classId) {
 // Reapply saved class overrides at load — npcs[] comes from the
 // data files fresh each session, so a changed trade has to be
 // restored from state or it silently reverts.
-Object.keys(state.npcClassOverride || {}).forEach((npcId) => {
-  if (npcs[npcId]) npcs[npcId].classId = state.npcClassOverride[npcId];
-});
+// (Moved into setupClassLevels, which runs after the save loads.)
 
 // ===========================================================
 // MASTERY AND ADVANCED TRADES

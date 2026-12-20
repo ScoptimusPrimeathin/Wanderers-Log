@@ -9,6 +9,24 @@
 
 const items = {
 
+  // ---------- PROMOTION MEDALS (v119) ----------
+  // Used up when someone is promoted into a new class. Bronze for
+  // Tier 1, Silver for Tier 2, Gold for Tier 3 (data/promotions.js).
+  // They come from chests and from the first kill of a boss.
+  medalBronze: {
+    id: "medalBronze", name: "Bronze Promotion Medal", type: "medal", value: 0,
+    description: "Lets someone be promoted into a Tier 1 trade. It is used up when they are."
+  },
+  medalSilver: {
+    id: "medalSilver", name: "Silver Promotion Medal", type: "medal", value: 0,
+    description: "Lets someone be promoted into a Tier 2 trade. It is used up when they are."
+  },
+  medalGold: {
+    id: "medalGold", name: "Gold Promotion Medal", type: "medal", value: 0,
+    description: "Lets someone be promoted into a Tier 3 trade. It is used up when they are."
+  },
+
+
   ironSword: {
     id: "ironSword",
     name: "Iron Sword",

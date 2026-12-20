@@ -1,6 +1,6 @@
 # Wanderer's Log — State of the Game
 
-**Build v118 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
+**Build v119 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
 
 Goal, unchanged: a debt colony on an island with a dungeon at its centre. Two halves, Persona-style: walk the town, talk to people, order work, throw events; take a party into the ruins for monsters, puzzles, learning, treasure. Pay the collectors monthly, then in full, then something larger.
 
@@ -38,6 +38,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 | ● | **First iPhone playtest fixes.** Mira's food line no longer prints code; opening the muster screen no longer makes everyone speak or locks them out of project work for the day; picked people's reactions show on their muster card; "Around camp today" only in the main camp area; worker "tap to change" works on the whole row; "Ask" button; one way into the commander tree (via Growth); header covers the status-bar strip and the doubled bottom inset is gone. | v116 |
 | ● | **Playtest batch 2.** Attack lets you pick a target; Back goes one screen; dungeon exits name the right direction; recipes say which upgrade they need; every armour skill states its numbers (three that did nothing now work); retreat and party wipe have their own result text; sickness pauses work and says so; no Improve tiles at buildings (Command Tent → Town improvements); button labels never cut off. | v117 |
 | ● | **Combat feedback, map, People here.** Attacks and skills show estimated damage (after defense, before elements); damage and healing numbers float over the target; the dungeon moves by tapping the map (no "Ways on" list); People here is one card that opens a list saying what each person is doing. | v118 |
+| ● | **Class progression.** Everyone starts as a Warrior, Explorer or Medic; classes level separately (cap 20, stats stay); promotion into a trade takes levels plus a medal (Thornwarden's first kill, four chests in the Descent); the starting crew have their story trade's levels banked. Classes screen under Party. Spec: CLASSES-SPEC.md. | v119 |
 
 ## 3. Where each system stands
 
@@ -61,7 +62,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 
 **Designed or not started**
 - Town events ("throw an event"). Nothing exists; needs a one-page spec first.
-- Tier 0 jobs (Warrior / Scavenger), with the five finished classes as prestige behind them.
+- Skill slots for skills from earlier classes (CLASSES-SPEC.md, build step 4), and trees for the remaining trades, rewritten to the 20-level cap.
 - Depth progression: floors that differ in kind.
 - Combat UI redesign, the endgame fight that replaces the collectors' game over, marriage, NPC↔NPC events.
 
@@ -76,7 +77,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 ### Next — give the loop reasons (Scott chooses which first)
 3. **Town events** (design first, both). What an event costs, who it needs, what it yields, where it's thrown from. Answers "the town never asks anything". Cook's "cater an event" milestone waits on it.
 4. **Depth progression** (design first, Scott leads). Answers "nothing new once cleared"; prerequisite for rare resources meaning anything.
-5. **Tier 0 jobs** (design, Scott; then build). Gates the remaining class trees.
+5. ~~Tier 0 jobs~~ built in v119 as Warrior / Explorer / Medic. Next for classes: Scott grades the tier split, then skill slots, then trees one class at a time.
 6. **Things to spend gold on.** Not yet specced. Answers "little to buy". Could ride on 3 (events cost something) or the trading post.
 7. Retreat cost, puzzles, points of interest that aren't fights (after 4).
 
@@ -115,9 +116,10 @@ Marie's stall mechanic · per-trade work comments (wait for Tier 0 jobs) · comb
 
 | File | Status |
 |---|---|
-| STATE-OF-THE-GAME.md | This file. Current at v118. |
+| STATE-OF-THE-GAME.md | This file. Current at v119. |
+| CLASSES-SPEC.md | Decided 20 Dec; Wednesday scope built in v119. The Tier 1/2/3 split and all numbers are proposals for Scott to grade. Not built: skill slots, the remaining trees. |
 | plans/PLAN-TO-WEDNESDAY.md | Plan of attack, 20–23 Dec: classes before trees, dungeon depth alongside. |
-| DESIGN.md | Current. Build log runs to v118; some older sections predate per-turn combat. |
+| DESIGN.md | Current. Build log runs to v119; some older sections predate per-turn combat. |
 | NPC-GUIDE.md | Current method. |
 | NPC-REWORK.md | Raw material and draft stances for Bram, Fen, Odile, as suggestions only (Scott is reworking the characters freely). Tom, Mira, Wren sections are history. |
 | NPC-GUIDE.md, Step 10 | Any character can work any class; trade lines are optional extras gated with `trade:`. |

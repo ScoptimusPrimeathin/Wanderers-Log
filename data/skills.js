@@ -18,6 +18,98 @@
 
 const skills = {
 
+  // ---------- TIER 0 (v119): Warrior, Explorer, Medic ----------
+  // No class resource. Energy is the only cost, and the universal
+  // Strike / Brace / Intercept / Steady cover the basics.
+
+  heavyBlow: {
+    id: "heavyBlow", name: "Heavy Blow", side: "ally",
+    description: "Puts their whole weight behind one hit.",
+    target: "enemy", type: "attack", element: "none",
+    effects: [{ kind: "damage", scalesFrom: "strength", scaling: 1.35 }],
+    costs: [{ resource: "energy", amount: 6 }],
+    tags: ["damage"],
+    log: "{actor} puts everything into one blow on {target}."
+  },
+  standFirm: {
+    id: "standFirm", name: "Stand Firm", side: "ally",
+    description: "Plants their feet. Much harder to hurt for two rounds.",
+    target: "self", type: "buff", element: "none",
+    effects: [{ kind: "buff", stat: "defense", amount: 4, duration: 2 }],
+    costs: [{ resource: "energy", amount: 4 }],
+    tags: ["protect"],
+    log: "{actor} plants their feet and waits for it."
+  },
+  cleave: {
+    id: "cleave", name: "Cleave", side: "ally",
+    description: "A wide, heavy swing that lowers the target's guard.",
+    target: "enemy", type: "attack", element: "none",
+    effects: [
+      { kind: "damage", scalesFrom: "strength", scaling: 1.1 },
+      { kind: "debuff", stat: "defense", amount: 2, duration: 2 }
+    ],
+    costs: [{ resource: "energy", amount: 8 }],
+    tags: ["damage", "setup"],
+    log: "{actor} cuts through {target}'s guard."
+  },
+
+  sizeUp: {
+    id: "sizeUp", name: "Size Up", side: "ally",
+    description: "Watches the target for a moment and learns what it means to do next.",
+    target: "enemy", type: "utility", element: "none",
+    effects: [{ kind: "revealIntent" }],
+    costs: [{ resource: "energy", amount: 2 }],
+    tags: ["utility"],
+    log: "{actor} watches {target} closely."
+  },
+  aimedThrow: {
+    id: "aimedThrow", name: "Aimed Throw", side: "ally",
+    description: "A stone or a knife, thrown where it will hurt most.",
+    target: "enemy", type: "attack", element: "none",
+    effects: [{ kind: "damage", scalesFrom: "accuracy", scaling: 1.2 }],
+    costs: [{ resource: "energy", amount: 5 }],
+    tags: ["damage"],
+    log: "{actor} throws, and it lands where they meant it to on {target}."
+  },
+  quickFeet: {
+    id: "quickFeet", name: "Quick Feet", side: "ally",
+    description: "Keeps moving. Higher dexterity for two rounds.",
+    target: "self", type: "buff", element: "none",
+    effects: [{ kind: "buff", stat: "dexterity", amount: 4, duration: 2 }],
+    costs: [{ resource: "energy", amount: 4 }],
+    tags: ["protect"],
+    log: "{actor} stays light on their feet."
+  },
+
+  patchUp: {
+    id: "patchUp", name: "Patch Up", side: "ally",
+    description: "A quick bandage on whoever needs it most.",
+    target: "ally", type: "heal", element: "none",
+    effects: [{ kind: "heal", scalesFrom: "willpower", scaling: 0.75 }],
+    costs: [{ resource: "energy", amount: 5 }],
+    tags: ["heal"],
+    log: "{actor} patches {target} up."
+  },
+  steadyBreathing: {
+    id: "steadyBreathing", name: "Steady Breathing", side: "ally",
+    description: "Talks an ally through it. Steadier nerves for two rounds.",
+    target: "ally", type: "buff", element: "none",
+    effects: [{ kind: "buff", stat: "willpower", amount: 3, duration: 2 }],
+    costs: [{ resource: "energy", amount: 3 }],
+    tags: ["support"],
+    log: "{actor} gets {target} breathing slowly again."
+  },
+  triage: {
+    id: "triage", name: "Triage", side: "ally",
+    description: "A little for everyone, rather than a lot for one.",
+    target: "allAllies", type: "heal", element: "none",
+    effects: [{ kind: "heal", scalesFrom: "willpower", scaling: 0.4 }],
+    costs: [{ resource: "energy", amount: 9 }],
+    tags: ["heal", "sweep"],
+    log: "{actor} goes down the line and sees to everyone."
+  },
+
+
   // ---------- BLACKSMITH ----------
 
   // ===========================================================

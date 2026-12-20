@@ -465,8 +465,9 @@ function renderChooseSkill() {
   const handlers = {};
 
   let html = panel(ally.name, 
-    bar(ally.resourceName, ally.resources[ally.resourceId], ally.resourceMax, "",
-      ally.resourceId === "heat" ? "flame" : ally.resourceId === "supply" ? "pack" : "eye") +
+    // No class resource (Botanist, Tier 0) means no bar (v119).
+    (ally.resourceId ? bar(ally.resourceName, ally.resources[ally.resourceId], ally.resourceMax, "",
+      ally.resourceId === "heat" ? "flame" : ally.resourceId === "supply" ? "pack" : "eye") : "") +
 
     (instinct ? `<div class="card-body">${icon("arrowRight")}Left alone, they would <strong>${esc(skills[instinct.skillId].name)}</strong>.</div>` : ""),
     "person", "accent");

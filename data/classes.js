@@ -12,6 +12,41 @@
 
 const classes = {
 
+  // ---------- TIER 0 (v119) ----------
+  // Where everyone starts. Plain, no gimmick resource, so a new
+  // player learns orders before learning heat or supply. Every
+  // trade is promoted into from levels in these (data/promotions.js).
+  // Their skills are deliberately simple; the trades are where
+  // the interesting resources live.
+
+  warrior: {
+    id: "warrior",
+    name: "Warrior",
+    role: "Front line",
+    blurb: "Stands in front and hits what's there. Everyone who works with their hands starts here.",
+    baseStats: { health: 16, strength: 6, defense: 5, dexterity: 3, accuracy: 4, willpower: 4 },
+    skills: ["heavyBlow", "standFirm"]
+  },
+
+  explorer: {
+    id: "explorer",
+    name: "Explorer",
+    role: "Scout / precision",
+    blurb: "Watches first and moves quickly. Everyone who reads ground or people starts here.",
+    baseStats: { health: 13, strength: 4, defense: 4, dexterity: 6, accuracy: 6, willpower: 5 },
+    skills: ["sizeUp", "aimedThrow"]
+  },
+
+  medic: {
+    id: "medic",
+    name: "Medic",
+    role: "Support / healing",
+    blurb: "Keeps people standing. Everyone who looks after others starts here.",
+    baseStats: { health: 13, strength: 3, defense: 4, dexterity: 5, accuracy: 5, willpower: 7 },
+    skills: ["patchUp", "steadyBreathing"]
+  },
+
+
   blacksmith: {
     id: "blacksmith",
     name: "Blacksmith",

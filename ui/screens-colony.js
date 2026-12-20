@@ -571,20 +571,26 @@ function renderLibrary() {
 // that an advanced trade should read as something you are
 // working toward rather than something that appears one day.
 function renderClassChange() {
+  // v119: the Classes screen. Every class this person has learned
+  // (switch freely), and every promotion they could work toward,
+  // with what it still needs. Rules: docs/CLASSES-SPEC.md.
   const handlers = {};
 
-  // Stage one: pick who.
+  // Stage one: pick who. Only people who have joined you.
   if (!state.classChangeSubject) {
-    const cards = Object.keys(npcs).filter((id) => npcs[id].classId).map((npcId) => {
+    const ids = Object.keys(npcs).filter((id) => npcs[id].classId && state.roster[id]);
+    const cards = ids.map((npcId) => {
       handlers["who:" + npcId] = () => { state.classChangeSubject = npcId; render(); };
       const u = getUnavailability(state, npcId);
+      const ready = Object.keys(PROMOTIONS).some((c) => (classes[c].tier || 0) > 0
+        && canChangeClass(state, npcId, c).kind === "promote" && canChangeClass(state, npcId, c).ok);
       return `<div class="card available" data-action="who:${npcId}">
         <div class="card-head">
           <span class="card-title">${icon("person")}${esc(npcs[npcId].name)}</span>
-          <span class="card-meta">${esc(classes[npcs[npcId].classId].name)}</span>
+          <span class="card-meta">${esc(classes[npcs[npcId].classId].name)} ${getActiveClassLevel(state, npcId)}</span>
         </div>
         <div class="card-foot">${
-          tag(`${getUnlockedNodes(state, npcId).length} skills learned`, "", "star")
+          (ready ? tag("can be promoted", "positive", "arrowUp") : "")
           + (u ? tag(u.reason, "danger", "lock") : "")
         }</div>
       </div>`;
@@ -592,104 +598,93 @@ function renderClassChange() {
 
     handlers["classHelp"] = () => {
       state.infoPopup = {
-        title: "Changing Trade",
-        text: "Anything they've contributed to the colony is already written in the library, so the colony loses nothing. Changing trade costs them their own accumulated skills — and even those are only set aside, not lost. Switch back later and they resume where they left off.",
+        title: "Classes",
+        text: "Everyone starts as a Warrior, Explorer or Medic. A class levels up when it's the one they're using, up to level 20, and every level makes them a little stronger for good. With enough levels in the right classes and a promotion medal, they can be promoted into a trade. Nothing learned is lost: switching back to a class they already know is free, and they pick up where they left off.",
         returnMode: "classchange"
       };
       state.mode = "infopopup";
       render();
     };
     setSceneHtml(
-      panel("Whose trade?", cards, "people", "accent") + infoIcon("classHelp"),
+      panel("Whose class?", cards || prose("Nobody has joined you yet."), "people", "accent") + infoIcon("classHelp"),
       [],
       handlers
     );
     return;
   }
 
-  // Stage two: pick the new trade, with a confirmation of cost.
   const npcId = state.classChangeSubject;
-  const cost = getClassChangeCost(state, npcId);
+  const current = npcs[npcId].classId;
+  const xp = getXpProgress(state, npcId);
+  const name = npcs[npcId].firstName || npcs[npcId].name;
 
   let html = panel(npcs[npcId].name, kvGrid([
-    ["Current trade", classes[npcs[npcId].classId].name, "person"],
-    ["Skills learned", String(getUnlockedNodes(state, npcId).length), "star"],
-    ["Cost to reassign", cost + " gold", "coin"]
-  ]), "person", "accent");
+    ["Class now", `${classes[current].name} ${xp.level}`, "person"],
+    ["Overall level", String(getNpcLevel(state, npcId)), "star"],
+    ["Medals", `Bronze ${countItem(state, "medalBronze")} · Silver ${countItem(state, "medalSilver")} · Gold ${countItem(state, "medalGold")}`, "check"]
+  ]) + (xp.capped ? prose(`${classes[current].name} is at level ${CLASS_LEVEL_CAP}, the most it can reach.`)
+       : bar(`Toward ${classes[current].name} ${xp.level + 1}`, xp.current, xp.need, "", "star")),
+    "person", "accent");
 
-  const cards = Object.keys(classes).filter((classId) =>
-    isClassUnlocked(state, classId) || npcs[npcId].classId === classId
-  ).map((classId) => {
+  // --- Classes they already know: switch for free ---
+  const learned = Object.keys(classes).filter((c) =>
+    (getClassLevel(state, npcId, c) > 0 || (classes[c].tier || 0) === 0) && c !== current);
+  const learnedCards = learned.map((classId) => {
     const check = canChangeClass(state, npcId, classId);
+    const lvl = Math.max(1, getClassLevel(state, npcId, classId));
     const banked = getBankedSummary(state, npcId, classId);
-
-    let chips = tag(classes[classId].role, "", "sword");
-    if (banked) chips += tag(`${banked.nodes} skills waiting`, "positive", "check");
-    if (!check.ok) chips += tag(check.reason, "danger", "lock");
-
     if (check.ok) {
       handlers["to:" + classId] = () => {
         changeClass(state, npcId, classId);
-        state.classChangeSubject = null;
         saveToLocalStorage(); render();
       };
     }
-
+    let chips = tag(`level ${lvl}`, "", "star");
+    if (banked && banked.points > 0) chips += tag(`${banked.points} point${banked.points === 1 ? "" : "s"} waiting`, "positive", "check");
+    if (!check.ok) chips += tag(check.reason, "danger", "lock");
     return `<div class="card ${check.ok ? "available" : "locked"}"${check.ok ? ` data-action="to:${classId}"` : ""}>
-      <div class="card-head"><span class="card-title">${icon("arrowRight")}${esc(classes[classId].name)}</span></div>
-      <div class="card-body">${esc(classes[classId].resource ? classes[classId].resource.name : "No resource — tends a garden")} — ${esc(classes[classId].role)}</div>
+      <div class="card-head"><span class="card-title">${icon("arrowRight")}${esc(classes[classId].name)}</span>
+        <span class="card-meta">Tier ${classes[classId].tier || 0}</span></div>
+      <div class="card-body">${esc(classes[classId].role || classes[classId].blurb || "")}</div>
       <div class="card-foot">${chips}</div>
     </div>`;
   }).join("");
+  html += panel("Switch to", learnedCards || prose("Nothing else learned yet."), "arrowRight");
 
-  html += panel("Take up instead", cards, "arrowRight");
-
-  // ---------- ADVANCED TRADES ----------
-  // Shown with PROGRESS, so the path is visible long before it's
-  // walkable. An advanced trade should read as something you are
-  // working toward rather than something that appears one day.
-  const advanced = getAdvancedTrades(state, npcId);
-  if (advanced.length > 0) {
-    const advCards = advanced.map((entry) => {
-      const info = entry.info;
-      const ok = entry.check.ok;
-
-      if (ok) {
-        handlers["adv:" + entry.classId] = () => {
-          changeClass(state, npcId, entry.classId);
-          state.classChangeSubject = null;
-          saveToLocalStorage(); render();
-        };
-      }
-
-      let reqRows = "";
-      entry.requirements.forEach((r) => {
-        reqRows += `<div class="req-row ${r.met ? "met" : ""}">
-          <span class="req-name">${icon(r.met ? "check" : "lock")}${esc(r.name)}</span>
-          <span class="req-bar"><span class="req-fill"
-            style="width:${Math.min(100, (r.have / r.need) * 100)}%"></span></span>
-          <span class="req-count">${r.have}/${r.need}</span>
-        </div>`;
-      });
-
-      return `<div class="card ${ok ? "available" : "locked"}"${ok ? ` data-action="adv:${entry.classId}"` : ""}>
-        <div class="card-head">
-          <span class="card-title">${icon("star")}${esc(info.name)}</span>
-          <span class="card-meta">${ok ? (entry.check.testing ? "testing" : "ready") : "in progress"}</span>
-        </div>
-        <div class="card-body">${esc(info.blurb)}</div>
-        ${reqRows}
-        <div class="card-foot">${
-          (info.skills || []).filter((s) => skills[s])
-            .map((s) => tag(skills[s].name, "upgrade", "sword")).join("")
-        }</div>
-      </div>`;
-    }).join("");
-
-    html += panel("Beyond the trade", prose(
-      "Some callings only open to somebody who has already gone deep in an ordinary one, and who has been close enough to whatever is under this island to be changed by it."
-    ) + advCards, "star", "accent");
-  }
+  // --- Promotions: every class above Tier 0 they don't have yet ---
+  const promos = Object.keys(PROMOTIONS).filter((c) =>
+    (PROMOTIONS[c].tier || 0) > 0 && getClassLevel(state, npcId, c) === 0 && classes[c]);
+  // Closest first: most requirements met, then lowest tier.
+  promos.sort((a, b) => {
+    const left = (c) => getPromotionRows(state, npcId, c).filter((r) => !r.met).length;
+    return left(a) - left(b) || PROMOTIONS[a].tier - PROMOTIONS[b].tier;
+  });
+  const promoCards = promos.map((classId) => {
+    const info = classes[classId];
+    const check = canChangeClass(state, npcId, classId);
+    if (check.ok) {
+      handlers["promote:" + classId] = () => {
+        changeClass(state, npcId, classId);
+        saveToLocalStorage(); render();
+      };
+    }
+    const rows = getPromotionRows(state, npcId, classId).map((r) => `<div class="req-row ${r.met ? "met" : ""}">
+        <span class="req-name">${icon(r.met ? "check" : "lock")}${esc(r.label)}</span>
+        <span class="req-bar"><span class="req-fill" style="width:${Math.min(100, (r.have / r.need) * 100)}%"></span></span>
+        <span class="req-count">${r.have}/${r.need}</span>
+      </div>`).join("");
+    const isCalling = state.calling && state.calling[npcId] === classId;
+    return `<div class="card ${check.ok ? "available" : "locked"}"${check.ok ? ` data-action="promote:${classId}"` : ""}>
+      <div class="card-head">
+        <span class="card-title">${icon("star")}${esc(info.name)}</span>
+        <span class="card-meta">Tier ${info.tier}${check.ok ? " · ready" : ""}</span>
+      </div>
+      <div class="card-body">${esc(info.blurb || info.role || "")}${isCalling ? `${/[.!?]$/.test(info.blurb || info.role || "") ? "" : "."} ${esc(name)} did this work before coming here.` : ""}</div>
+      ${rows}
+      <div class="card-foot">${check.ok ? tag("Tap to promote. The medal is used up.", "positive", "arrowUp") : ""}</div>
+    </div>`;
+  }).join("");
+  html += panel("Promote to", promoCards, "star", "accent");
 
   setSceneHtml(html, [
     makeChoiceButton("Someone else", () => { state.classChangeSubject = null; render(); })
