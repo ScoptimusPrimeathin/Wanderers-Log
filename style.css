@@ -54,9 +54,12 @@ html, body { margin: 0; padding: 0; height: 100%; }
 /* ---------- LAYOUT ---------- */
 
 #game {
-  display: flex; flex-direction: column; height: 100vh;
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh;
   background: var(--bg); color: var(--ink);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Top and bottom insets belong to the header and the action bar,
+     so the strip under the iPhone status bar is header-coloured and
+     the bottom inset isn't counted twice (v116). */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   transition: background-color 0.6s ease, color 0.6s ease;
   font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
@@ -367,6 +370,8 @@ html, body { margin: 0; padding: 0; height: 100%; }
 .stat-row-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat-row.danger .stat-row-value { color: var(--danger); }
 .stat-row.positive .stat-row-value { color: var(--positive); }
+.stat-row.tappable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stat-row.tappable:active { background: var(--paper-deep, rgba(0,0,0,0.05)); }
 
 .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
 .kv {
@@ -2856,7 +2861,10 @@ html, body { margin: 0; padding: 0; height: 100%; }
   grid-template-rows: auto auto;
   column-gap: 10px; row-gap: 1px;
   align-items: center;
-  padding: 8px 12px 6px;
+  /* The status-bar strip is part of the header, so whatever iOS
+     draws under the status bar sits on header colour, not on a
+     lighter page colour that showed as a gradient (v116). */
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 6px;
   background: var(--bg-raised);
   border-bottom: 3px solid var(--tab, var(--accent));
   font-size: 13px;

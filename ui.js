@@ -109,8 +109,8 @@ function bar(label, current, max, tone, iconName) {
 
 // FUNCTION: statRow
 // Icon + label + value, for compact readouts.
-function statRow(iconName, label, value, tone) {
-  return `<div class="stat-row ${tone || ""}">
+function statRow(iconName, label, value, tone, action) {
+  return `<div class="stat-row ${tone || ""}${action ? " tappable" : ""}"${action ? ` data-action="${action}"` : ""}>
     <span class="stat-row-label">${icon(iconName)}${esc(label)}</span>
     <span class="stat-row-value">${esc(value)}</span>
   </div>`;

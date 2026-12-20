@@ -77,6 +77,10 @@ function beginRun(state, dungeonId) {
   if (typeof townBark === "function") Object.keys(state.roster).forEach((id) => {
     if (state.roster[id] && state.party.indexOf(id) === -1) townBark(state, id, "notMustered");
   });
+  // Whoever leaves now has been out today, which keeps them off
+  // projects until tomorrow. Set here, not at the muster, so
+  // picking someone and standing them down again costs nothing.
+  state.party.forEach((id) => { if (!state.tookOutToday.includes(id)) state.tookOutToday.push(id); });
   const known = getKnowledge(state, dungeonId);
   known.visits += 1;
 

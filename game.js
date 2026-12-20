@@ -990,7 +990,9 @@ function renderExplore() {
     const ex = exId ? exchanges.find((e) => e.id === exId) : null;
     if (ex) html += panel("Overheard", `<div class="exchange">${exchangeHtml(ex)}</div>`, "people", "accent");
   }
-  if (loc.isCamp && typeof getHeardToday === "function") {
+  // Only in the main camp area (the root of the places tree), not
+  // in every building and site. A job board can show it later.
+  if (loc.isCamp && PLACE_TREE[loc.id] && PLACE_TREE[loc.id].kind === "root" && typeof getHeardToday === "function") {
     const heard = getHeardToday(state).filter((h) => present.indexOf(h.npcId) === -1).slice(-3);
     if (heard.length) html += panel("Around camp today", heard.map((h) =>
       `<div class="exchange-line"><span class="exchange-who" style="--own:${npcs[h.npcId].colour || "inherit"}">${esc(npcs[h.npcId].firstName || npcs[h.npcId].name)}</span> ${esc(h.text)}</div>`).join(""), "people");
@@ -1244,7 +1246,7 @@ function renderDialogue() {
     const ctx = typeof buildConversationContext === "function" ? buildConversationContext(state, npc.id) : {};
     const onJob = state.commissions[npc.id] || getProjectFor(state, npc.id);
     if ((ctx.atWorkplace || onJob) && typeof getJobsFor === "function" && (getJobsFor(state, npc.id).length > 0 || onJob)) {
-      buttons.push(makeChoiceButton(onJob ? "Ask about the work" : "Ask about work", () => {
+      buttons.push(makeChoiceButton("Ask", () => {
         state.dialogue.node = "__jobs"; render();
       }, "opens"));
     }

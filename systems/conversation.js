@@ -194,11 +194,15 @@ function pickContextualLine(state, npcId, topic) {
   }
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
   state.lineLast[slot] = chosen.text;
-  if (chosen.__newcomer && typeof chosen.text === "string" && chosen.text.indexOf("{name}") !== -1) {
+  // A line's text can be a function of state (Mira reading out the
+  // food count). Resolve it here, once, so every caller gets a
+  // plain string and nobody prints the function's source.
+  let text = typeof chosen.text === "function" ? chosen.text(state) : chosen.text;
+  if (chosen.__newcomer && typeof text === "string" && text.indexOf("{name}") !== -1) {
     const n = npcs[chosen.__newcomer];
-    return Object.assign({}, chosen, { text: chosen.text.replace(/\{name\}/g, n.firstName || n.name) });
+    text = text.replace(/\{name\}/g, n.firstName || n.name);
   }
-  return chosen;
+  return text === chosen.text ? chosen : Object.assign({}, chosen, { text: text });
 }
 
 // ===========================================================

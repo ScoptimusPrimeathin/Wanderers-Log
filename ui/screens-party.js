@@ -63,17 +63,17 @@ function renderPartyScreen() {
   handlers["toWell"] = () => { state.mode = "wellbeing"; render(); };
   handlers["toBonds"] = () => { state.characterSubject = null; state.mode = "bondchart"; render(); };
   handlers["toClass"] = () => { state.mode = "classchange"; render(); };
-  handlers["toCommander"] = () => { state.skillTreeSubject = "player"; state.mode = "skilltree"; render(); };
 
   const hubTiles = [
     { label: "Growth", meta: "skill trees", icon: "star", action: "toTrees" },
-    { label: "Your own tree", meta: "commander", icon: "person", action: "toCommander" },
     { label: "Constitution", meta: "how they're holding up", icon: "heart", action: "toWell" },
     { label: "Bonds", meta: "who trusts whom", icon: "chain", action: "toBonds" }
   ];
   if (getBuildingLevel(state, "townHall") >= 1) {
-    hubTiles.push({ label: "Trades", meta: "change a calling", icon: "hammer", action: "toClass", wide: true });
+    hubTiles.push({ label: "Trades", meta: "change a calling", icon: "hammer", action: "toClass" });
   }
+  // Two to a row; an odd one out spans the row instead of leaving a gap.
+  if (hubTiles.length % 2 === 1) hubTiles[hubTiles.length - 1].wide = true;
 
   html += panel("The colony's people", actionGrid(hubTiles), "people");
 
