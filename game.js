@@ -199,6 +199,7 @@ function render() {
   else if (state.mode === "muster") renderMuster();
   else if (state.mode === "savemenu") renderSaveMenu();
   else if (state.mode === "fieldtalk") renderFieldTalk();
+  else if (state.mode === "people") renderPeopleHere();
   else if (state.mode === "character") renderCharacterSheet();
   else if (state.mode === "armour") renderArmourMenu();
   else if (state.mode === "peek") renderPeek();
@@ -281,6 +282,7 @@ const SCREEN_TITLES = {
   packing: "SUPPLIES",
   dialogue: null,
   fieldtalk: null,
+  people: null,
   meetRecruit: "ARRIVAL",
   infopopup: null,
   minigame: null,          // its own framing
@@ -336,7 +338,7 @@ const NAV_GROUP = {
   explore: "explore", dungeon: "explore", muster: "explore",
   gatherStone: "explore", gatherWood: "explore", minigame: "explore",
   combat: "explore", encounter: "explore", playback: "explore",
-  combatresult: "explore", combatlog: "explore", dialogue: "explore",
+  combatresult: "explore", combatlog: "explore", dialogue: "explore", people: "explore",
 
   partyscreen: "partyscreen", character: "partyscreen", armour: "partyscreen",
   skilltree: "partyscreen", wellbeing: "partyscreen", bondchart: "partyscreen",
@@ -367,8 +369,25 @@ const BACK_TO = {
   savemenu: "menu", debug: "settings", editor: "settings", settings: "menu",
   partyscreen: "menu", colony: "menu", inventory: "menu",
   combatlog: "combat", muster: "explore", dungeon: "explore",
-  gatherStone: "explore", gatherWood: "explore"
+  gatherStone: "explore", gatherWood: "explore", people: "explore"
 };
+
+// FUNCTION: getOpenInnerView
+// Returns a function that closes the detail view open inside the
+// current screen, or null when the screen is at its top level.
+function getOpenInnerView() {
+  const m = state.mode;
+  if (m === "crafting" && state.craftDetail) return () => { state.craftDetail = null; };
+  if (m === "armour" && state.equipSlotOpen) return () => { state.equipSlotOpen = null; };
+  if (m === "townhall" && state.projectPreview && !(state.returnTo && state.returnTo.townhall)) return () => { state.projectPreview = null; };
+  if (m === "muster" && state.destinationPreview) return () => { state.destinationPreview = null; };
+  if (m === "muster" && state.musterStage) return () => { state.musterStage = null; };
+  if (m === "classchange" && state.classChangeSubject) return () => { state.classChangeSubject = null; };
+  if (m === "skilltree" && state.skillTreeSubject && state.subjectViaPicker === "skilltree") {
+    return () => { state.skillTreeSubject = null; state.selectedNode = null; state.subjectViaPicker = null; };
+  }
+  return null;
+}
 
 // FUNCTION: updateLeaveSlot
 // The fixed slot at the right of the nav row. It is always the
@@ -393,7 +412,12 @@ function updateLeaveSlot(screenLeave) {
   } else if (((state.returnTo || {})[state.mode] || BACK_TO[state.mode]) && !locked) {
     const to = (state.returnTo || {})[state.mode] || BACK_TO[state.mode];
     dest = SCREEN_TITLES[to] || to;
-    action = () => {
+    // A detail open INSIDE this screen (a recipe, a slot, a
+    // project, a chosen person) closes first, so Back goes one
+    // step, not two (v116).
+    const inner = getOpenInnerView();
+    if (inner) { dest = "previous"; action = () => { inner(); render(); }; }
+    else action = () => {
       state.equipSlotOpen = null; state.craftDetail = null;
       state.projectPreview = null; state.destinationPreview = null;
       if (state.returnTo) delete state.returnTo[state.mode];
@@ -620,7 +644,13 @@ function paintButtons(choiceEls) {
   // a long or wordy list stacks. The heuristic is deliberate:
   // screens don't declare it, so nothing can forget.
   const labelOf = (b) => ((b.dataset && b.dataset.label) || b.textContent || "").replace(/\u23F1/g, "").trim();
-  const asRow = painted.length > 0 && painted.length <= 4 && painted.every((b) => labelOf(b).length <= 16 && !b.querySelector(".btn-meta"));
+  // v116: the budget per label shrinks as the row fills (a phone
+  // row holds about 34 characters beside the leave slot), so labels
+  // are never cut to "Attac...". Talking to someone always stacks,
+  // so every person's menu looks the same.
+  const perLabel = Math.floor(34 / Math.max(1, painted.length));
+  const asRow = state.mode !== "dialogue" && painted.length > 0 && painted.length <= 4
+    && painted.every((b) => labelOf(b).length <= perLabel && !b.querySelector(".btn-meta"));
   if (choicesEl.classList) choicesEl.classList.toggle("row", asRow);
   updateLeaveSlot(screenLeave);
 }
@@ -860,7 +890,7 @@ function renderPartyBar() {
     const chip = document.createElement("div");
     chip.className = "pm";
     chip.style.setProperty("--own", npcs[npcId].colour || "var(--accent)");
-    chip.innerHTML = `<div class="pm-name">${esc(shortName(npcs[npcId].name))}</div>
+    chip.innerHTML = `${state.combat && typeof floatsFor === "function" ? floatsFor("ally:" + npcId) : ""}<div class="pm-name">${esc(shortName(npcs[npcId].name))}</div>
       <div class="pm-bar hp"><i class="${pct <= 25 ? "critical" : pct <= 60 ? "hurt" : ""}" style="width:${pct}%"></i></div>
       ${enPct !== null ? `<div class="pm-bar en"><i style="width:${enPct}%"></i></div>` : ""}`;
     bar.appendChild(chip);
@@ -917,6 +947,74 @@ function renderFieldTalk() {
   ]);
 }
 
+// FUNCTION: describeActivity
+// What someone is doing right now, for their card in People here.
+// Facts first (ill, building, a job, with you), then the place.
+// Characters can override by place with npc.activities[locId],
+// a string or a function of state.
+function describeActivity(state, npcId, locId) {
+  const npc = npcs[npcId];
+  const loc = locations[locId] || {};
+  if (typeof isSick === "function" && isSick(state, npcId)) return "Ill and resting.";
+  if (!loc.isCamp && isInParty(state, npcId)) return "With you on the expedition.";
+  const own = npc.activities && npc.activities[locId];
+  if (own) return typeof own === "function" ? own(state) : own;
+  const work = typeof getAllWork === "function" ? getAllWork(state).find((w) => w.worker === npcId) : null;
+  if (work) {
+    const left = work.daysLeft === 1 ? "1 day left" : work.daysLeft + " days left";
+    return work.kind === "town"
+      ? `Working on ${work.label} (${work.site}), ${left}.`
+      : `Making the ${work.label.toLowerCase()} for you, ${left}.`;
+  }
+  // Part of the exchange overheard here this period?
+  const xKey = locId + "|" + state.day + "|" + state.timeOfDay;
+  const exId = state.exchangeShown && state.exchangeShown[xKey];
+  const exchange = exId && typeof exchanges !== "undefined" ? exchanges.find((e) => e.id === exId) : null;
+  if (exchange && Array.isArray(exchange.lines)) {
+    const speakers = exchange.lines.map((l) => l[0]);
+    const other = speakers.find((id) => id !== npcId && npcs[id]);
+    if (other && speakers.indexOf(npcId) !== -1) return `Talking with ${npcs[other].firstName || npcs[other].name}.`;
+  }
+  if (state.timeOfDay === "night") return "Winding down for the night.";
+  const workplace = npc.schedule ? npc.schedule[state.timeOfDay] : null;
+  if (workplace === locId && classes[npc.classId]) return `At work as ${/^[aeiou]/i.test(classes[npc.classId].name) ? "an" : "a"} ${classes[npc.classId].name.toLowerCase()}.`;
+  if (locId === "tavern") return "Sitting by the fire.";
+  return "Passing the time.";
+}
+
+// FUNCTION: renderPeopleHere
+// Everyone at the current place, each card saying what they are
+// doing rather than an opening line (that comes when you talk).
+function renderPeopleHere() {
+  const loc = locations[state.location];
+  const handlers = {};
+  const present = getNpcsAtLocation(loc.id, state);
+  const cards = present.map((npcId) => {
+    const inFieldCompanion = !loc.isCamp && isInParty(state, npcId);
+    handlers["npc:" + npcId] = () => {
+      if (state.returnTo) delete state.returnTo.people;
+      if (inFieldCompanion) {
+        state.fieldTalkSubject = npcId;
+        state.mode = "fieldtalk";
+      } else {
+        state.mode = "dialogue";
+        state.dialogue = { npcId: npcId, node: "start" };
+      }
+      render();
+    };
+    const cls = classes[npcs[npcId].classId];
+    return `<div class="card" data-action="npc:${npcId}">
+      <div class="card-head">
+        <span class="card-title">${icon("person")}${esc(npcs[npcId].name)}</span>
+        <span class="card-meta">${cls ? esc(cls.name) : ""}</span>
+      </div>
+      <div class="card-body">${esc(describeActivity(state, npcId, loc.id))}</div>
+      <div class="card-foot">${inFieldCompanion ? tag("Check on them", "positive", "eye") : tag("Talk", "accent", "arrowRight")}</div>
+    </div>`;
+  }).join("");
+  setSceneHtml(panel("People here", cards || prose("Nobody is here right now."), "people"), [], handlers);
+}
+
 // FUNCTION: renderExplore
 // Draws the "walking around a location" screen, driven by the
 // place tree (data/places.js):
@@ -942,40 +1040,23 @@ function renderExplore() {
   html += panel(loc.name, prose(description), "eye", "accent");
 
   // --- PEOPLE HERE ---
+  // One compact card naming who is here; tap it for the list
+  // (v116, Scott: a long list of people is hard on a phone).
   const present = getNpcsAtLocation(loc.id, state);
-  const npcCards = present.map((npcId) => {
-    const inFieldCompanion = !loc.isCamp && isInParty(state, npcId);
-    // A line under the name: what they'd say if you walked past.
-    // Cached per period so it doesn't change every redraw.
-    state.cardQuote = state.cardQuote || {};
-    const qKey = npcId + "|" + state.day + "|" + state.timeOfDay + "|" + loc.id;
-    if (!(qKey in state.cardQuote)) {
-      const l = pickContextualLine(state, npcId, "idle");
-      state.cardQuote[qKey] = l ? (typeof l.text === "function" ? l.text(state) : l.text) : null;
-      Object.keys(state.cardQuote).forEach((k) => { if (k.split("|")[1] !== String(state.day)) delete state.cardQuote[k]; });
-    }
-    const quote = state.cardQuote[qKey];
-    handlers["npc:" + npcId] = () => {
-      if (inFieldCompanion) {
-        state.fieldTalkSubject = npcId;
-        state.mode = "fieldtalk";
-      } else {
-        state.mode = "dialogue";
-        state.dialogue = { npcId: npcId, node: "start" };
-      }
-      render();
+  if (present.length > 0) {
+    handlers["people"] = () => {
+      state.returnTo = state.returnTo || {}; state.returnTo.people = state.mode;
+      state.mode = "people"; render();
     };
-    const working = getProjectFor(state, npcId) || state.commissions[npcId];
-    return `<div class="card" data-action="npc:${npcId}">
+    const names = present.map((id) => npcs[id].firstName || npcs[id].name.split(" ")[0]);
+    html += `<div class="card available people-card" data-action="people">
       <div class="card-head">
-        <span class="card-title">${icon("person")}${esc(npcs[npcId].name)}</span>
-        <span class="card-meta">${classes[npcs[npcId].classId] ? esc(classes[npcs[npcId].classId].name) : ""}</span>
+        <span class="card-title">${icon("people")}People here (${present.length})</span>
+        <span class="card-meta">${icon("arrowRight")}</span>
       </div>
-      ${quote ? `<div class="card-body card-quote">${esc(quote)}</div>` : ""}
-      <div class="card-foot">${inFieldCompanion ? tag("Check on them", "positive", "eye") : tag("Talk", "accent", "arrowRight")}${working ? tag("Working", "", "hammer") : ""}</div>
+      <div class="card-body">${esc(names.join(", "))}</div>
     </div>`;
-  }).join("");
-  if (npcCards) html += panel("People Here", npcCards, "people");
+  }
 
   // --- OVERHEARD: an exchange between two people here, and
   // anything said around camp today. ---
@@ -1048,20 +1129,9 @@ function renderExplore() {
     };
     actionTiles.push({ label: action.label, icon: "hammer", action: "action:custom" + i, hot: true });
   });
-  // Standing at a building: its own next upgrade, previewed here,
-  // ordered here. The tent still shows everything.
-  if (buildings[loc.id] && !siteProject && typeof canStartProject === "function") {
-    const nextLvl = getBuildingLevel(state, loc.id) + 1;
-    const info = buildings[loc.id];
-    if (info.levelNames && info.levelNames[nextLvl]) {
-      handlers["action:upgradeHere"] = () => {
-        state.projectPreview = { buildingId: loc.id, kind: "level" };
-        state.returnTo = state.returnTo || {}; state.returnTo.townhall = "explore";
-        state.mode = "townhall"; render();
-      };
-      actionTiles.push({ label: "Improve: " + info.levelNames[nextLvl], icon: "hammer", action: "action:upgradeHere", hot: canStartProject(state, loc.id, "level").ok });
-    }
-  }
+  // Upgrades are ordered only from the Command Tent ("Town
+  // improvements"), not from an "Improve" tile at every building
+  // (removed in v116 at Scott's request).
   if (actionTiles.length > 0) html += panel("Here you can", actionGrid(actionTiles), "star");
   if (actionCards) html += panel("", actionCards, "warning", "danger");
 
@@ -1217,8 +1287,15 @@ function renderDialogue() {
   // commission board) is detected, not declared twice.
   if (state.dialogue.node === "start" && !state.dialogue.customStart) {
     const line = pickContextualLine(state, npc.id, "idle");
-    const opener = line ? line.text
+    let opener = line ? line.text
       : (npc.talkPools ? pickTalkLine(state, npc.id) : "\"Mm.\"");
+    // Say plainly when someone is ill and what it means, until
+    // they have their own lines for it (context selfSick).
+    if (typeof isSick === "function" && isSick(state, npc.id)) {
+      const left = state.npcStatus[npc.id].until - state.day;
+      const subj = { "he/him": "He", "she/her": "She" }[npc.pronouns] || "They";
+      opener += `\n\n${npc.firstName || npc.name} is ill and resting, ${describeRecoveryTime(state, left)}. ${subj} can't work or go on expeditions until then, and any work ${subj.toLowerCase()} ${subj === "They" ? "were" : "was"} doing is paused.`;
+    }
 
     const buttons = [];
 

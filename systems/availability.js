@@ -26,7 +26,7 @@ function getUnavailability(state, npcId) {
   if (status && status.kind === "sick") {
     return {
       kind: "sick",
-      reason: "Ill — " + describeRecoveryTime(state, status.until - state.day),
+      reason: "Ill, " + describeRecoveryTime(state, status.until - state.day) + ". No work or expeditions",
       blocksExpedition: true,
       blocksWork: true
     };
@@ -114,6 +114,12 @@ function describeRecoveryTime(state, daysLeft) {
   return daysLeft <= 1 ? "back tomorrow" : `${daysLeft} days to recover`;
 }
 
+// FUNCTION: isSick
+function isSick(state, npcId) {
+  const s = state.npcStatus && state.npcStatus[npcId];
+  return !!(s && s.kind === "sick");
+}
+
 function isAvailableForWork(state, npcId) {
   const u = getUnavailability(state, npcId);
   return !u || !u.blocksWork;
@@ -162,8 +168,8 @@ registerNewDayHook((state) => {
       // the player only found out by noticing someone missing.
       reportDayEvent(state, "bad",
         state.resources.food <= 0
-          ? `${npcs[npcId].firstName || npcs[npcId].name} has fallen ill. Empty stores can't have helped.`
-          : `${npcs[npcId].firstName || npcs[npcId].name} has fallen ill.`);
+          ? `${npcs[npcId].firstName || npcs[npcId].name} has fallen ill for ${days} days. Empty stores can't have helped. Nobody who is ill can work or go on expeditions, and any project or commission of theirs is paused until they recover.`
+          : `${npcs[npcId].firstName || npcs[npcId].name} has fallen ill for ${days} days. Nobody who is ill can work or go on expeditions, and any project or commission of theirs is paused until they recover.`);
     }
   });
 });

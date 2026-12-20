@@ -140,9 +140,10 @@ registerNewDayHook((state) => {
     // for it — daysWorked simply doesn't increase, so the
     // finish date slides one day later automatically.
     if (state.tookOutToday.includes(npcId)) return;
+    if (isSick(state, npcId)) return; // ill: the work waits (v116)
 
     const active = state.commissions[npcId];
-    active.daysWorked += 1;
+    active.daysWorked += 1 + getArmourEffect(state, npcId, "commissionSpeed");
     if (active.daysWorked < getCommissionDays(state, active.jobId)) return;
 
     // Done. Output goes STRAIGHT TO STORAGE; there is no collect

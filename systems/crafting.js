@@ -20,7 +20,9 @@ function canCraft(state, recipeId) {
 
   const forgeLevel = getBuildingLevel(state, "forge");
   if (forgeLevel < recipe.requiresForgeLevel) {
-    return { ok: false, reason: `Needs ${buildings.forge.levelNames[recipe.requiresForgeLevel]}.` };
+    // Say it as an upgrade: the place is called "The Forge" at
+    // every level, so "Needs The Forge" read as nonsense there.
+    return { ok: false, reason: `Improve the forge to ${buildings.forge.levelNames[recipe.requiresForgeLevel]} first (it is ${buildings.forge.levelNames[forgeLevel]} now).` };
   }
 
   // Recipes can require ANY building at a level, not just the
@@ -31,7 +33,8 @@ function canCraft(state, recipeId) {
     );
     if (shortfall) {
       const needLevel = recipe.requiresBuilding[shortfall];
-      return { ok: false, reason: `Needs ${buildings[shortfall].levelNames[needLevel]}.` };
+      const b = buildings[shortfall];
+      return { ok: false, reason: `Improve the ${b.name.toLowerCase()} to ${b.levelNames[needLevel]} first (it is ${b.levelNames[getBuildingLevel(state, shortfall)] || "not built"} now).` };
     }
   }
 

@@ -162,6 +162,7 @@ function renderEditorForm() {
   // to the editor home rather than throwing.
   if (!contentSchemas[state.editorType]) {
     state.editorType = null;
+    state.editorEntry = null; // else the router comes straight back here forever
     state.mode = "editor";
     render();
     return;

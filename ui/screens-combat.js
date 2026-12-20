@@ -63,6 +63,7 @@ function renderCombat() {
     const conds = describeConditions(state, "enemy:" + enemy.index);
 
     return `<div class="enemy-unit${wasHit ? " struck" : ""}">
+      ${floatsFor("enemy:" + enemy.index)}
       <div class="enemy-portrait">${icon("warning")}</div>
       <div class="enemy-name">${
         elInfo ? (() => {
@@ -392,11 +393,19 @@ function renderCombat() {
   if (who) {
     const living = c.enemies.filter((e) => e.hp > 0);
     const first = living[0];
-    if (first) {
-      buttons.push(makeChoiceButton(`Attack ${first.name.split(" ")[0]}`, () => {
+    if (first && living.length === 1) {
+      const est = estimateDamage(state, who, skills.strike, first);
+      buttons.push(makeChoiceButton(`Attack ${first.name} (${describeRange(est)})`, () => {
         issueOrder(state, who.npcId, "strike", "enemy:" + first.index);
         c.recent = []; advanceCombat(state);
         saveToLocalStorage(); render();
+      }, "primary"));
+    } else if (first) {
+      // More than one enemy: choose who to hit (v116; it used to
+      // always hit the first one).
+      buttons.push(makeChoiceButton("Attack", () => {
+        c.uiActor = who.npcId; c.uiSkill = "strike"; c.uiItem = null;
+        c.uiStage = "chooseTarget"; render();
       }, "primary"));
     }
     buttons.push(makeChoiceButton("Skills & items", () => {
@@ -431,6 +440,8 @@ function renderCombat() {
   }, "danger"));
 
   setSceneHtml(html, buttons, handlers);
+  // Numbers shown once; the next screen starts clean.
+  c.floats = [];
 }
 
 // FUNCTION: renderChooseSkill
@@ -734,11 +745,20 @@ function renderChooseTarget() {
     return `<div class="card available ${target.npcId ? "" : "hostile"}" data-action="target:${key}">
       <div class="card-head"><span class="card-title">${icon(target.npcId ? "person" : "warning")}${esc(target.name)}</span></div>
       <div class="card-body">${bar("Health", target.hp, target.health, "auto", "heart")}</div>
+      ${(() => {
+        const actor = c.allies.find((a) => a.npcId === c.uiActor);
+        const est = !c.uiItem && skill && !target.npcId ? estimateDamage(state, actor, skill, target) : null;
+        return est ? `<div class="card-foot">${tag(describeRange(est) + " damage, before elements and resistances", "accent", "sword")}</div>` : "";
+      })()}
     </div>`;
   }).join("");
 
   html += panel("Choose a target", cards, "arrowRight");
-  buttons.push();
+  buttons.push(makeChoiceButton("Back", () => {
+    c.uiStage = c.uiSkill === "strike" && !c.uiItem ? "overview" : "chooseSkill";
+    if (c.uiStage === "overview") { c.uiActor = null; c.uiSkill = null; }
+    render();
+  }, "subtle"));
   setSceneHtml(html, buttons, handlers);
 }
 
@@ -752,14 +772,19 @@ function renderCombatResult() {
   const escaped = result.outcome === "escaped";
   const handlers = {};
 
+  // Four different endings, four different screens (v116): a
+  // retreat and a party wipe used to share "Driven back".
+  const fled = result.outcome === "fled";
   const heading = victory ? "The field is yours"
     : escaped ? "It got away"
-    : "Driven back";
+    : fled ? "You got out"
+    : "The party fell";
 
   let html = panel(heading,
     prose(victory ? "Whatever was here, it isn't standing."
       : escaped ? "Gone before anyone could close the distance."
-      : "You pull back with what's left of the party."),
+      : fled ? "You called the retreat and it held. The party is clear of the fight and still in the field, but whatever you ran from is still here. Cohesion dropped by 8."
+      : "Nobody was left standing. You dragged everyone back to camp. The expedition is over, it is night, and everyone who went is down to nothing and needs rest. Cohesion dropped by 20."),
     victory ? "star" : escaped ? "eye" : "warning",
     victory ? "accent" : escaped ? "" : "danger");
 

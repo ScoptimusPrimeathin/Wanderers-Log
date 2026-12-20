@@ -1,6 +1,6 @@
 # Wanderer's Log — Design Document
 
-**Cache version:** v116
+**Cache version:** v118
 **Last updated:** this push
 
 A text-based colony-management RPG, built as an offline-capable PWA.
@@ -1089,4 +1089,28 @@ Known: `<Player>` is never substituted (no player name exists); it shows literal
 - **Start-menu work button** reads "Ask" (was "Ask about work" / "Ask about the work"); button space is tight. The topic labels under Talk are unchanged.
 - **Party hub**: the "Your own tree" tile is gone; the commander tree is reached through Growth, which lists "You" first. An odd last tile now spans the row.
 - **iPhone safe areas**: `#game` no longer pads top and bottom. The header takes the top inset (so the strip under the status bar is header-coloured instead of page-coloured, which read as a gradient) and `#nav` already took the bottom inset, which was being counted twice and left an empty band under the buttons. `height: 100dvh` with `100vh` fallback.
-- Verified with Playwright at iPhone 13 size on the real index.html: Mira's food line renders as text over 60 renders with no `=>`; opening the muster screen leaves `tookOutToday` and `state.heard` empty; picking two people shows both reactions on their cards; tapping the worker value cycles Mira → Tom → Mira; "Around camp today" shows at the camp root only; no page errors.
+- Verified (first batch) with Playwright at iPhone 13 size on the real index.html: Mira's food line renders as text over 60 renders with no `=>`; opening the muster screen leaves `tookOutToday` and `state.heard` empty; picking two people shows both reactions on their cards; tapping the worker value cycles Mira → Tom → Mira; "Around camp today" shows at the camp root only; no page errors.
+
+## v117 — playtest batch 2
+
+- **Attack picks a target** when more than one enemy stands: "Attack" opens the existing Choose-a-target screen for `strike` (with a Back). One enemy keeps the one-tap "Attack <name>".
+- **Back goes one step.** `getOpenInnerView()` in game.js: when a detail is open inside a screen (recipe, gear slot, project preview, destination briefing, trade-change subject, a tree picked from the Growth picker), the leave slot closes that first instead of jumping to the screen before. Growth no longer skips its picker when only one companion exists (the picker is the way to "You").
+- **Dungeon exit labels** come from the rooms' map coordinates, not the authored exit key. Eight Greenwood exits were authored with the wrong direction (e.g. Scree "west" to a room drawn south). Up/down stay as written.
+- **Recipe workshop reason**: "Improve the forge to The Forge first (it is The Fire Pit now)." instead of "Needs The Forge." while standing in the place called The Forge.
+- **Armour skills say exactly what they do**, with numbers per piece and the cap (Keen-Lined is "+3 Accuracy, per piece worn (up to 3 pieces)"; its old text described a different effect). Three effects did nothing and are now wired: `firstHitReduction` (Shock-Absorbing, first hit each fight, `state.combat.hitTaken`), `sluggishResist` (Surefooted, now 0.25 chance per level in `applyStatus`), `commissionSpeed` (Patient Hands, commission day progress).
+- **Retreat vs wipe**: the result screen has four endings. "fled" is "You got out" (still in the field, Cohesion −8); "defeat" is "The party fell" (back at camp, night, run over, Cohesion −20).
+- **Sickness**: `isSick(state, id)`. A sick worker now pauses their project and commission (both used to carry on). The illness report and the unavailability reason say what it means; talking to a sick person adds a plain line about it. New context `selfSick` (weight 6) for lines a writing round can add.
+- **Improve tiles removed** from building screens. Upgrades are ordered from the Command Tent; the Map Table's action is now "Town improvements".
+- **Button rows**: a row's label budget is 34 characters split across its buttons, so labels are no longer cut off ("Attac..."); dialogue always stacks so every person's menu looks the same.
+- Debug editor: a stale entry with no type looped `render` forever (found by a random-tap run); fixed.
+- Verified with Playwright at iPhone 13 size: recipe reason text; Back from a recipe returns to the recipe list, then to the forge; Scree's exit reads "south"; Attack with two wolves opens the target list and hits the chosen one; flee and wipe show their own headings; a sick worker's project does not advance, the project card shows "Paused: Tom is ill", and Tom's Talk screen says so; 2,000 random taps over four new games, no page errors.
+
+## v118 — combat feedback, map navigation, People here
+
+Scott's answers to the four proposals (20 Dec): show estimated damage and float numbers over targets; drop the "Ways on" list; put People here behind one card with what each person is doing. The element rework is parked as a later big-system item.
+
+- **Damage estimates.** `estimateDamage(state, actor, skill, target)` in combat.js runs performSkill's sums over the full range of the random roll and returns `{ min, max }` after defense, before elements, resistances, reactions and shields (what the player can't know yet). `estimateVsEnemies` gives one range across the enemies standing. Shown on the one-enemy Attack button ("Attack Dire Wolf (3–6)"), on each Choose-a-target card, and in the skill list in place of the old pre-defense "about N". Checked against 400 real strikes: estimate 3–6, observed 3–6.
+- **Floating numbers.** performSkill pushes `{ key, text, kind }` to `state.combat.floats` for every hit and heal; `floatsFor(key)` (ui.js) draws them over enemy cards and party-bar chips with a 1.6s rise-and-fade (`.dmg-float`, staggered 0.25s each). The fight screen clears them once drawn, so each number shows once.
+- **Map navigation only.** The "Ways on" list is gone; adjacent rooms on the map pulse and are tapped to move, with a dashed line from your room to any unexplored neighbour and a "Tap a highlighted room" hint. A list remains only for an exit whose room has no map position. The map's JS cell size now matches the CSS (42px; it was 30 and the cells overlapped their gaps).
+- **People here.** The location screen shows one card, "People here (n)" with first names; tapping opens mode `people`, where each card says what the person is doing (`describeActivity`): ill, with you, their project or commission with days left, talking with whoever they share this period's exchange with, at work in their trade, by the fire, winding down at night. A character can override per place with `npc.activities[locationId]` (string or function). Their opening line now appears only once you talk to them.
+- Verified with Playwright at iPhone 13 size: the People card and list, Back returns to the place; no "Ways on" in the Greenwood; tapping an adjacent map cell moves the party; a strike shows "-3" over the wolf; 1,500 random taps over three new games, no page errors.
