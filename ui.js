@@ -357,13 +357,28 @@ function capacity(filled, total) {
 // will actually DO, from the actor's own stats: "about 9 damage
 // (strength x1.2)", "+4 defense for 3 rounds". Shown wherever a
 // skill is offered, so nobody has to guess.
+// FUNCTION: floatsFor
+// Damage and healing numbers that rise over a combatant and fade,
+// like a clicker game (v116). Read from state.combat.floats, which
+// performSkill fills and the fight screen empties once drawn.
+function floatsFor(key) {
+  if (typeof state === "undefined" || !state.combat || !state.combat.floats) return "";
+  return state.combat.floats.filter((f) => f.key === key).map((f, i) =>
+    `<span class="dmg-float ${f.kind}" style="--i:${i}">${esc(f.text)}</span>`).join("");
+}
+
 function describeSkillNumbers(skill, actor) {
   const parts = [];
   const stat = (name) => actor && actor[name] !== undefined ? actor[name] : null;
   const rounds = (n) => (n || 2) + " round" + ((n || 2) === 1 ? "" : "s");
 
   (skill.effects || []).forEach((e) => {
-    if (e.kind === "damage") {
+    if (e.kind === "damage" && typeof state !== "undefined" && state.combat && actor && typeof estimateVsEnemies === "function") {
+      // In a fight: the real range against what's in front of you,
+      // after defense, before elements and resistances.
+      const r = estimateVsEnemies(state, actor, { effects: [e] });
+      parts.push(`${describeRange(r)} damage${e.element && e.element !== "none" ? ", " + e.element : ""} (before elements and resistances)`);
+    } else if (e.kind === "damage") {
       const s = stat(e.scalesFrom || "strength");
       parts.push(s !== null
         ? `about ${Math.round(s * (e.scaling || 1))} damage (${humanize(e.scalesFrom || "strength").toLowerCase()} x${e.scaling || 1})${e.element && e.element !== "none" ? ", " + e.element : ""}`

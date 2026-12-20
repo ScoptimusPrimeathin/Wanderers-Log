@@ -1,6 +1,6 @@
 # Wanderer's Log — State of the Game
 
-**Build v117 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
+**Build v118 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
 
 Goal, unchanged: a debt colony on an island with a dungeon at its centre. Two halves, Persona-style: walk the town, talk to people, order work, throw events; take a party into the ruins for monsters, puzzles, learning, treasure. Pay the collectors monthly, then in full, then something larger.
 
@@ -37,6 +37,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 | ● | **Skill-tree crash fixed.** Trades with no tree (Cook, Hunter, Physician, advanced trades) used to break the tree screen; they now say there's no tree yet. Found by a random-tap run; nothing else turned up. | v115 |
 | ● | **First iPhone playtest fixes.** Mira's food line no longer prints code; opening the muster screen no longer makes everyone speak or locks them out of project work for the day; picked people's reactions show on their muster card; "Around camp today" only in the main camp area; worker "tap to change" works on the whole row; "Ask" button; one way into the commander tree (via Growth); header covers the status-bar strip and the doubled bottom inset is gone. | v116 |
 | ● | **Playtest batch 2.** Attack lets you pick a target; Back goes one screen; dungeon exits name the right direction; recipes say which upgrade they need; every armour skill states its numbers (three that did nothing now work); retreat and party wipe have their own result text; sickness pauses work and says so; no Improve tiles at buildings (Command Tent → Town improvements); button labels never cut off. | v117 |
+| ● | **Combat feedback, map, People here.** Attacks and skills show estimated damage (after defense, before elements); damage and healing numbers float over the target; the dungeon moves by tapping the map (no "Ways on" list); People here is one card that opens a list saying what each person is doing. | v118 |
 
 ## 3. Where each system stands
 
@@ -103,7 +104,8 @@ Marie's stall mechanic · per-trade work comments (wait for Tier 0 jobs) · comb
 ## 6. Small fixes waiting for the next build
 
 - **Waiting on Scott:** the talk-menu layout. Menus differ by person (Bram, Fen and Odile still use hand-written start menus; button count changes the layout from a row to a stack). Scott likes Tom's stacked layout and has a rotating-options idea to explain before this is reworked.
-- **Proposed to Scott, not built:** combat UI overhaul (feedback without scrolling), element system rework, removing the dungeon's "Ways on" list in favour of tapping the map, and moving "People here" to its own list with cards that show what someone is doing rather than their opening line.
+- **Parked (Scott, 20 Dec):** element system rework. Big system change; do it as its own piece of work later, once there are fixed ways of interacting with elements.
+- **Still open from the combat UI:** the button stack takes half the screen in a fight (five actions). Scott's rotating-options idea for menus may answer this too.
 - **Writing:** nobody has lines for being ill yet (context `selfSick` exists). Candidate for each character's next round.
 - **Unconfirmed on a real phone:** whether the v116 header change fully removes the gradient under the iPhone status bar. It can't be checked from the build machine.
 
@@ -113,9 +115,9 @@ Marie's stall mechanic · per-trade work comments (wait for Tier 0 jobs) · comb
 
 | File | Status |
 |---|---|
-| STATE-OF-THE-GAME.md | This file. Current at v117. |
+| STATE-OF-THE-GAME.md | This file. Current at v118. |
 | plans/PLAN-TO-WEDNESDAY.md | Plan of attack, 20–23 Dec: classes before trees, dungeon depth alongside. |
-| DESIGN.md | Current. Build log runs to v117; some older sections predate per-turn combat. |
+| DESIGN.md | Current. Build log runs to v118; some older sections predate per-turn combat. |
 | NPC-GUIDE.md | Current method. |
 | NPC-REWORK.md | Raw material and draft stances for Bram, Fen, Odile, as suggestions only (Scott is reworking the characters freely). Tom, Mira, Wren sections are history. |
 | NPC-GUIDE.md, Step 10 | Any character can work any class; trade lines are optional extras gated with `trade:`. |

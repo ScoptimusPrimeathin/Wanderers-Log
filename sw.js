@@ -17,7 +17,7 @@
 // Bump this string (v1 -> v2 -> v3...) any time you change
 // game.js/index.html/style.css/data files, so the service
 // worker knows the old cached copies are outdated.
-const CACHE_NAME = "wanderers-log-v117";
+const CACHE_NAME = "wanderers-log-v118";
 
 // Every file the game needs to run completely offline.
 // If you add a new file to the project, add its path here too,

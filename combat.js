@@ -997,6 +997,9 @@ function performSkill(state, actor, skillId, target, wasOrdered, chain) {
 
         t.hp = Math.max(0, t.hp - dmg);
         damageDealt += dmg;
+        // Floating number over the target on the next screen (v116).
+        state.combat.floats = state.combat.floats || [];
+        state.combat.floats.push({ key: targetKey, text: "-" + dmg, kind: reactionResult ? "reaction" : "damage" });
         if (!state.combat.hitLastRound) state.combat.hitLastRound = [];
         if (state.combat.hitLastRound.indexOf(targetKey) === -1) state.combat.hitLastRound.push(targetKey);
         log.push(`  ${t.name} takes ${dmg}.`);
@@ -1036,6 +1039,8 @@ function performSkill(state, actor, skillId, target, wasOrdered, chain) {
         const cap = t.health;
         t.hp = Math.min(cap, t.hp + amount);
         if (t.npcId) setNpcHp(state, t.npcId, t.hp);
+        state.combat.floats = state.combat.floats || [];
+        state.combat.floats.push({ key: targetKey, text: "+" + amount, kind: "heal" });
         log.push(`  ${t.name} recovers ${amount}.`);
 
       } else if (effect.kind === "drain") {
@@ -1281,6 +1286,53 @@ function scaledAmount(state, actor, effect) {
   const buffed = base + getStatusValue(state,
     actor.npcId ? "ally:" + actor.npcId : "enemy:" + actor.index, stat);
   return buffed * (effect.scaling !== undefined ? effect.scaling : 1);
+}
+
+// FUNCTION: estimateDamage
+// The damage a skill would do to one target, as { min, max },
+// using the same sums as performSkill but WITHOUT anything the
+// player can't know yet: elements, resistances, reactions and
+// shields are left out (v116, Scott: "excludes crits and
+// resistances until that information is known"). Null if the
+// skill does no damage.
+function estimateDamage(state, actor, skill, target) {
+  const dmgEffects = (skill.effects || []).filter((e) => e.kind === "damage");
+  if (dmgEffects.length === 0 || !actor) return null;
+  const heatMult = (actor.resourceId === "heat" && typeof heatDamageBonus === "function") ? heatDamageBonus(actor) : 1;
+  const precision = (actor.accuracy || 0) / 20;
+  let min = 0, max = 0;
+  dmgEffects.forEach((effect) => {
+    const raw = scaledAmount(state, actor, effect) * heatMult;
+    let def = 0;
+    if (target) {
+      const key = target.npcId ? "ally:" + target.npcId : "enemy:" + target.index;
+      def = (target.defense || 0) + getStatusValue(state, key, "defense");
+    }
+    const base = Math.round(raw) - def;
+    min += Math.max(1, base + Math.round(-1 + precision));
+    max += Math.max(1, base + Math.round(2 + precision - 0.0001));
+  });
+  return { min: min, max: Math.max(min, max) };
+}
+
+// FUNCTION: estimateVsEnemies
+// One range across every enemy still standing: the low end
+// against the toughest, the high end against the softest.
+function estimateVsEnemies(state, actor, skill) {
+  if (!state.combat) return null;
+  const foes = state.combat.enemies.filter((e) => e.hp > 0);
+  if (foes.length === 0) return estimateDamage(state, actor, skill, null);
+  let out = null;
+  foes.forEach((f) => {
+    const r = estimateDamage(state, actor, skill, f);
+    if (!r) return;
+    out = out ? { min: Math.min(out.min, r.min), max: Math.max(out.max, r.max) } : r;
+  });
+  return out;
+}
+
+function describeRange(r) {
+  return r ? (r.min === r.max ? String(r.min) : r.min + "–" + r.max) : "";
 }
 
 // FUNCTION: formatSkillLine

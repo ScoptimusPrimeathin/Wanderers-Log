@@ -23,7 +23,9 @@ function renderDungeonMap(state, handlers, moveToRoom) {
     maxY = Math.max(maxY, rooms[id].y);
   });
 
-  const CELL = 30, GAP = 14;
+  // Matches the 42px cells in style.css; the old 30 left the
+  // cells overlapping their own gaps (v116).
+  const CELL = 42, GAP = 18;
   const step = CELL + GAP;
   const width = (maxX + 1) * step - GAP;
   const height = (maxY + 1) * step - GAP;
@@ -50,6 +52,16 @@ function renderDungeonMap(state, handlers, moveToRoom) {
       const y2 = dest.y * step + CELL / 2;
       lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="map-link" />`;
     });
+  });
+  // Paths from where you stand to rooms you haven't seen yet, so
+  // the way on is visible on the map itself (v116: the "Ways on"
+  // list is gone).
+  const hereRoom = rooms[state.run.room];
+  Object.keys(visibleHere).forEach((d) => {
+    const destId = visibleHere[d];
+    const dest = rooms[destId];
+    if (!dest || hasSeenRoom(state, state.run.dungeonId, destId)) return;
+    lines += `<line x1="${hereRoom.x * step + CELL / 2}" y1="${hereRoom.y * step + CELL / 2}" x2="${dest.x * step + CELL / 2}" y2="${dest.y * step + CELL / 2}" class="map-link new" />`;
   });
 
   // --- Cells ---
@@ -98,7 +110,8 @@ function renderDungeonMap(state, handlers, moveToRoom) {
       ${cells}
       <div class="scroll-anchor" style="left:${anchorX}px;top:${anchorY}px"></div>
     </div>
-  </div>`;
+  </div>
+  <div class="map-hint">${icon("arrowRight")}Tap a highlighted room to move there.</div>`;
 }
 
 // FUNCTION: renderDungeon
@@ -236,30 +249,29 @@ function renderDungeon() {
   }
 
   // --- Exits ---
+  // Movement is on the map (tap a highlighted room). A list is
+  // kept only for an exit whose room has no place on the map, so
+  // no way on can ever be unreachable.
   const visibleExits = getVisibleExits(state, room);
-  const exitCards = Object.keys(visibleExits).map((direction) => {
-    const destId = visibleExits[direction];
-    const seen = getKnowledge(state, state.run.dungeonId).roomsSeen[destId];
-    handlers["go:" + direction] = () => moveToRoom(destId);
-    // The label comes from where the room actually sits on the map,
-    // not from the key it was authored under: several were written
-    // as "west" for a room drawn to the south (v116).
-    const rooms = getFloor(state, state.run.dungeonId).rooms || dungeons[state.run.dungeonId].rooms;
-    const dest = rooms[destId];
-    let label = direction;
-    if (dest && direction !== "up" && direction !== "down" && dest.x !== undefined && room.x !== undefined) {
-      const dx = dest.x - room.x, dy = dest.y - room.y;
-      label = ((dy < 0 ? "north" : dy > 0 ? "south" : "") + (dx > 0 ? "east" : dx < 0 ? "west" : "")) || direction;
-    }
-    return `<div class="card available" data-action="go:${direction}">
-      <div class="card-head">
-        <span class="card-title">${icon("arrowRight")}${esc(label)}</span>
-        <span class="card-meta">${seen ? esc(dungeons[state.run.dungeonId].rooms[destId].name) : "unexplored"}</span>
-      </div>
-    </div>`;
-  }).join("");
-
-  html += panel("Ways on", exitCards, "arrowRight");
+  const floorRooms = getFloorRooms(state, state.run.dungeonId);
+  const offMap = Object.keys(visibleExits).filter((d) => {
+    const dest = floorRooms[visibleExits[d]];
+    return !dest || dest.x === undefined || room.x === undefined;
+  });
+  if (offMap.length) {
+    const exitCards = offMap.map((direction) => {
+      const destId = visibleExits[direction];
+      const seen = getKnowledge(state, state.run.dungeonId).roomsSeen[destId];
+      handlers["go:" + direction] = () => moveToRoom(destId);
+      return `<div class="card available" data-action="go:${direction}">
+        <div class="card-head">
+          <span class="card-title">${icon("arrowRight")}${esc(direction)}</span>
+          <span class="card-meta">${seen && floorRooms[destId] ? esc(floorRooms[destId].name) : "unexplored"}</span>
+        </div>
+      </div>`;
+    }).join("");
+    html += panel("Ways on", exitCards, "arrowRight");
+  }
 
   setSceneHtml(html, [
     makeChoiceButton("Turn back to camp", () => {

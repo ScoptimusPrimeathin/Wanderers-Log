@@ -1,6 +1,6 @@
 # Wanderer's Log — Design Document
 
-**Cache version:** v117
+**Cache version:** v118
 **Last updated:** this push
 
 A text-based colony-management RPG, built as an offline-capable PWA.
@@ -1104,3 +1104,13 @@ Known: `<Player>` is never substituted (no player name exists); it shows literal
 - **Button rows**: a row's label budget is 34 characters split across its buttons, so labels are no longer cut off ("Attac..."); dialogue always stacks so every person's menu looks the same.
 - Debug editor: a stale entry with no type looped `render` forever (found by a random-tap run); fixed.
 - Verified with Playwright at iPhone 13 size: recipe reason text; Back from a recipe returns to the recipe list, then to the forge; Scree's exit reads "south"; Attack with two wolves opens the target list and hits the chosen one; flee and wipe show their own headings; a sick worker's project does not advance, the project card shows "Paused: Tom is ill", and Tom's Talk screen says so; 2,000 random taps over four new games, no page errors.
+
+## v118 — combat feedback, map navigation, People here
+
+Scott's answers to the four proposals (20 Dec): show estimated damage and float numbers over targets; drop the "Ways on" list; put People here behind one card with what each person is doing. The element rework is parked as a later big-system item.
+
+- **Damage estimates.** `estimateDamage(state, actor, skill, target)` in combat.js runs performSkill's sums without the random roll's spread collapsed: it returns `{ min, max }` after defense, before elements, resistances, reactions and shields (what the player can't know yet). `estimateVsEnemies` gives one range across the enemies standing. Shown on the one-enemy Attack button ("Attack Dire Wolf (3–6)"), on each Choose-a-target card, and in the skill list in place of the old pre-defense "about N". Checked against 400 real strikes: estimate 3–6, observed 3–6.
+- **Floating numbers.** performSkill pushes `{ key, text, kind }` to `state.combat.floats` for every hit and heal; `floatsFor(key)` (ui.js) draws them over enemy cards and party-bar chips with a 1.6s rise-and-fade (`.dmg-float`, staggered 0.25s each). The fight screen clears them once drawn, so each number shows once.
+- **Map navigation only.** The "Ways on" list is gone; adjacent rooms on the map pulse and are tapped to move, with a dashed line from your room to any unexplored neighbour and a "Tap a highlighted room" hint. A list remains only for an exit whose room has no map position. The map's JS cell size now matches the CSS (42px; it was 30 and the cells overlapped their gaps).
+- **People here.** The location screen shows one card, "People here (n)" with first names; tapping opens mode `people`, where each card says what the person is doing (`describeActivity`): ill, with you, their project or commission with days left, talking with whoever they share this period's exchange with, at work in their trade, by the fire, winding down at night. A character can override per place with `npc.activities[locationId]` (string or function). Their opening line now appears only once you talk to them.
+- Verified with Playwright at iPhone 13 size: the People card and list, Back returns to the place; no "Ways on" in the Greenwood; tapping an adjacent map cell moves the party; a strike shows "-3" over the wolf; 1,500 random taps over three new games, no page errors.

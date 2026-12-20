@@ -63,6 +63,7 @@ function renderCombat() {
     const conds = describeConditions(state, "enemy:" + enemy.index);
 
     return `<div class="enemy-unit${wasHit ? " struck" : ""}">
+      ${floatsFor("enemy:" + enemy.index)}
       <div class="enemy-portrait">${icon("warning")}</div>
       <div class="enemy-name">${
         elInfo ? (() => {
@@ -393,7 +394,8 @@ function renderCombat() {
     const living = c.enemies.filter((e) => e.hp > 0);
     const first = living[0];
     if (first && living.length === 1) {
-      buttons.push(makeChoiceButton(`Attack ${first.name.split(" ")[0]}`, () => {
+      const est = estimateDamage(state, who, skills.strike, first);
+      buttons.push(makeChoiceButton(`Attack ${first.name} (${describeRange(est)})`, () => {
         issueOrder(state, who.npcId, "strike", "enemy:" + first.index);
         c.recent = []; advanceCombat(state);
         saveToLocalStorage(); render();
@@ -438,6 +440,8 @@ function renderCombat() {
   }, "danger"));
 
   setSceneHtml(html, buttons, handlers);
+  // Numbers shown once; the next screen starts clean.
+  c.floats = [];
 }
 
 // FUNCTION: renderChooseSkill
@@ -741,6 +745,11 @@ function renderChooseTarget() {
     return `<div class="card available ${target.npcId ? "" : "hostile"}" data-action="target:${key}">
       <div class="card-head"><span class="card-title">${icon(target.npcId ? "person" : "warning")}${esc(target.name)}</span></div>
       <div class="card-body">${bar("Health", target.hp, target.health, "auto", "heart")}</div>
+      ${(() => {
+        const actor = c.allies.find((a) => a.npcId === c.uiActor);
+        const est = !c.uiItem && skill && !target.npcId ? estimateDamage(state, actor, skill, target) : null;
+        return est ? `<div class="card-foot">${tag(describeRange(est) + " damage, before elements and resistances", "accent", "sword")}</div>` : "";
+      })()}
     </div>`;
   }).join("");
 

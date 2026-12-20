@@ -2992,3 +2992,34 @@ pre.art .t-leaf   { color: var(--art-tree); }
 pre.art .t-smoke  { color: #9a9790; }
 pre.art .t-gold   { color: #b8860b; }
 #game.season-longdark pre.art .t-crop { color: #6f6a55; }
+
+/* ---------- FLOATING DAMAGE NUMBERS (v116) ---------- */
+.enemy-unit, .pm { position: relative; }
+.dmg-float {
+  position: absolute; left: 50%; top: 18%; z-index: 5;
+  transform: translate(calc(-50% + var(--i, 0) * 18px), 0);
+  font-weight: 900; font-size: 24px; line-height: 1;
+  color: var(--danger); pointer-events: none; white-space: nowrap;
+  text-shadow: 0 1px 0 var(--bg), 0 0 3px var(--bg);
+  opacity: 0;
+  animation: dmg-rise 1.6s ease-out forwards;
+  animation-delay: calc(var(--i, 0) * 0.25s);
+}
+.dmg-float.heal { color: var(--positive); }
+.dmg-float.reaction { color: var(--accent-soft); font-size: 28px; }
+.pm .dmg-float { top: -2px; font-size: 18px; }
+@keyframes dmg-rise {
+  0%   { opacity: 0; transform: translate(calc(-50% + var(--i, 0) * 18px), 6px) scale(0.8); }
+  12%  { opacity: 1; transform: translate(calc(-50% + var(--i, 0) * 18px), 0) scale(1.15); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--i, 0) * 18px), -34px) scale(1); }
+}
+
+/* ---------- MAP TAP NAVIGATION (v116) ---------- */
+.scroll-anchor { width: 42px; height: 42px; }
+.map-link.new { stroke: var(--accent); opacity: 0.9; stroke-dasharray: 3 3; }
+.map-cell.unseen.adjacent { font-size: 16px; color: var(--accent); background: var(--bg-panel); }
+.map-cell.adjacent { cursor: pointer; animation: map-pulse 1.8s ease-in-out infinite; }
+@keyframes map-pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } }
+.map-hint { font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 4px; margin: -4px 0 6px; }
+.people-card .card-body { color: var(--ink-soft); }
