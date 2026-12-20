@@ -1,6 +1,6 @@
 # Wanderer's Log — Design Document
 
-**Cache version:** v116
+**Cache version:** v117
 **Last updated:** this push
 
 A text-based colony-management RPG, built as an offline-capable PWA.
@@ -1091,7 +1091,7 @@ Known: `<Player>` is never substituted (no player name exists); it shows literal
 - **iPhone safe areas**: `#game` no longer pads top and bottom. The header takes the top inset (so the strip under the status bar is header-coloured instead of page-coloured, which read as a gradient) and `#nav` already took the bottom inset, which was being counted twice and left an empty band under the buttons. `height: 100dvh` with `100vh` fallback.
 - Verified (first batch) with Playwright at iPhone 13 size on the real index.html: Mira's food line renders as text over 60 renders with no `=>`; opening the muster screen leaves `tookOutToday` and `state.heard` empty; picking two people shows both reactions on their cards; tapping the worker value cycles Mira → Tom → Mira; "Around camp today" shows at the camp root only; no page errors.
 
-### v116, second batch (same build)
+## v117 — playtest batch 2
 
 - **Attack picks a target** when more than one enemy stands: "Attack" opens the existing Choose-a-target screen for `strike` (with a Back). One enemy keeps the one-tap "Attack <name>".
 - **Back goes one step.** `getOpenInnerView()` in game.js: when a detail is open inside a screen (recipe, gear slot, project preview, destination briefing, trade-change subject, a tree picked from the Growth picker), the leave slot closes that first instead of jumping to the screen before. Growth no longer skips its picker when only one companion exists (the picker is the way to "You").

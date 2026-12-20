@@ -1,6 +1,6 @@
 # Wanderer's Log — State of the Game
 
-**Build v116 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
+**Build v117 · 20 Dec 2026** (supersedes the v108 version of 29 Nov)
 
 Goal, unchanged: a debt colony on an island with a dungeon at its centre. Two halves, Persona-style: walk the town, talk to people, order work, throw events; take a party into the ruins for monsters, puzzles, learning, treasure. Pay the collectors monthly, then in full, then something larger.
 
@@ -36,7 +36,7 @@ You start at The Landing with 5 gold and 600 owed, 60 due every 30 days. You wal
 | ● | **Bram rewritten.** 109 lines (about 60 reactions), five events on the Helga arc; locket tell; `{ally}` names in combat lines. Verified in a headless fight and event check. | v114 |
 | ● | **Skill-tree crash fixed.** Trades with no tree (Cook, Hunter, Physician, advanced trades) used to break the tree screen; they now say there's no tree yet. Found by a random-tap run; nothing else turned up. | v115 |
 | ● | **First iPhone playtest fixes.** Mira's food line no longer prints code; opening the muster screen no longer makes everyone speak or locks them out of project work for the day; picked people's reactions show on their muster card; "Around camp today" only in the main camp area; worker "tap to change" works on the whole row; "Ask" button; one way into the commander tree (via Growth); header covers the status-bar strip and the doubled bottom inset is gone. | v116 |
-| ● | **Playtest batch 2.** Attack lets you pick a target; Back goes one screen; dungeon exits name the right direction; recipes say which upgrade they need; every armour skill states its numbers (three that did nothing now work); retreat and party wipe have their own result text; sickness pauses work and says so; no Improve tiles at buildings (Command Tent → Town improvements); button labels never cut off. | v116 |
+| ● | **Playtest batch 2.** Attack lets you pick a target; Back goes one screen; dungeon exits name the right direction; recipes say which upgrade they need; every armour skill states its numbers (three that did nothing now work); retreat and party wipe have their own result text; sickness pauses work and says so; no Improve tiles at buildings (Command Tent → Town improvements); button labels never cut off. | v117 |
 
 ## 3. Where each system stands
 
@@ -113,9 +113,9 @@ Marie's stall mechanic · per-trade work comments (wait for Tier 0 jobs) · comb
 
 | File | Status |
 |---|---|
-| STATE-OF-THE-GAME.md | This file. Current at v116. |
+| STATE-OF-THE-GAME.md | This file. Current at v117. |
 | plans/PLAN-TO-WEDNESDAY.md | Plan of attack, 20–23 Dec: classes before trees, dungeon depth alongside. |
-| DESIGN.md | Current. Build log runs to v116; some older sections predate per-turn combat. |
+| DESIGN.md | Current. Build log runs to v117; some older sections predate per-turn combat. |
 | NPC-GUIDE.md | Current method. |
 | NPC-REWORK.md | Raw material and draft stances for Bram, Fen, Odile, as suggestions only (Scott is reworking the characters freely). Tom, Mira, Wren sections are history. |
 | NPC-GUIDE.md, Step 10 | Any character can work any class; trade lines are optional extras gated with `trade:`. |
