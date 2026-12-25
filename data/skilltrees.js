@@ -22,6 +22,83 @@
 
 const skillTrees = {
 
+  // ---------- TIER 0 (v119): small on purpose ----------
+  // Stats come from class level-ups (CLASS_GROWTH), so these
+  // trees are mostly skills, with two ranked passives each. A
+  // class's first skill is known from level 1; the rest are nodes. They
+  // are placeholders: smaller than the level cap, so for now they
+  // CAN be finished. The real Tier 0 trees should have more nodes
+  // than 19 points can buy (CLASSES-SPEC.md).
+  warrior: {
+    standFirm: {
+      id: "standFirm", name: "Stand Firm",
+      description: "Plants their feet. Much harder to hurt for two rounds.",
+      cost: 1, requires: [], grantsSkill: "standFirm"
+    },
+    hardened: {
+      id: "hardened", maxRank: 3, name: "Hardened",
+      description: "Used to taking a hit. A little more health per rank.",
+      cost: 1, requires: [], bonuses: { health: 3 }
+    },
+    cleave: {
+      id: "cleave", name: "Cleave",
+      description: "A wide, heavy swing that lowers the target's guard.",
+      cost: 2, requires: ["hardened"], grantsSkill: "cleave"
+    },
+    drillwork: {
+      id: "drillwork", maxRank: 3, name: "Drillwork",
+      description: "The same swing, practised until it's automatic. A little more strength per rank.",
+      cost: 2, requires: ["hardened"], bonuses: { strength: 1 }
+    }
+  },
+
+  explorer: {
+    aimedThrow: {
+      id: "aimedThrow", name: "Aimed Throw",
+      description: "A stone or a knife, thrown where it will hurt most.",
+      cost: 1, requires: [], grantsSkill: "aimedThrow"
+    },
+    lightFooted: {
+      id: "lightFooted", maxRank: 3, name: "Light-Footed",
+      description: "Moves before others do. A little more dexterity per rank.",
+      cost: 1, requires: [], bonuses: { dexterity: 1 }
+    },
+    quickFeet: {
+      id: "quickFeet", name: "Quick Feet",
+      description: "Keeps moving. Higher dexterity for two rounds.",
+      cost: 1, requires: ["lightFooted"], grantsSkill: "quickFeet"
+    },
+    keenEye: {
+      id: "keenEye", maxRank: 3, name: "Keen Eye",
+      description: "Notices the gap in the armour. A little more accuracy per rank.",
+      cost: 2, requires: ["lightFooted"], bonuses: { accuracy: 1 }
+    }
+  },
+
+  medic: {
+    steadyBreathing: {
+      id: "steadyBreathing", name: "Steady Breathing",
+      description: "Talks an ally through it. Steadier nerves for two rounds.",
+      cost: 1, requires: [], grantsSkill: "steadyBreathing"
+    },
+    calmHands: {
+      id: "calmHands", maxRank: 3, name: "Calm Hands",
+      description: "Doesn't shake when it matters. A little more willpower per rank.",
+      cost: 1, requires: [], bonuses: { willpower: 1 }
+    },
+    triage: {
+      id: "triage", name: "Triage",
+      description: "A little healing for everyone, rather than a lot for one.",
+      cost: 3, requires: ["calmHands"], grantsSkill: "triage"
+    },
+    bedside: {
+      id: "bedside", maxRank: 3, name: "Bedside Manner",
+      description: "Looks after themselves as well as everyone else. A little more health per rank.",
+      cost: 2, requires: ["calmHands"], bonuses: { health: 2 }
+    }
+  },
+
+
   // ---------- BLACKSMITH: heat, weapon buffs, forge output ----------
   blacksmith: {
     // ---- OPENERS ----

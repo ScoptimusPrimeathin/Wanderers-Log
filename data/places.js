@@ -130,7 +130,7 @@ Object.assign(locations, {
     theme: "town", isCamp: true,
     description: "One desk, one lamp. Where a person sits down to learn a trade they didn't arrive with.",
     npcs: [],
-    actions: [{ label: "Reassign a trade", mode: "classchange" }],
+    actions: [{ label: "Classes and promotion", mode: "classchange" }],
     exits: []
   }
 });

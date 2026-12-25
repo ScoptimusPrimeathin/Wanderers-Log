@@ -248,6 +248,18 @@ function renderDungeon() {
     }
   }
 
+  // --- A chest (v119): opens once for the whole game ---
+  if (isChestClosed(state, room)) {
+    handlers["chest"] = () => {
+      const result = openChest(state, room);
+      state.run.log = [result.text, `Found a ${items[result.item].name}.`];
+      saveToLocalStorage(); render();
+    };
+    html += panel("Here", `<div class="card available" data-action="chest">
+      <div class="card-head"><span class="card-title">${icon("star")}${esc(room.chest.name)}</span></div>
+    </div>`, "star");
+  }
+
   // --- Exits ---
   // Movement is on the map (tap a highlighted room). A list is
   // kept only for an exit whose room has no place on the map, so

@@ -367,6 +367,21 @@ function usePoint(state, roomId, point) {
   return result;
 }
 
+// FUNCTION: openChest (v119)
+// A room's `chest` holds one item and opens once for the whole
+// game, not once per run: state.flags["chest:<id>"].
+function isChestClosed(state, room) {
+  return !!room.chest && state.flags["chest:" + room.chest.id] !== true;
+}
+
+function openChest(state, room) {
+  if (!isChestClosed(state, room)) return null;
+  state.flags["chest:" + room.chest.id] = true;
+  state.inventory.push(room.chest.item);
+  if (typeof markItemSeen === "function") markItemSeen(state, room.chest.item);
+  return { text: room.chest.flavor, item: room.chest.item };
+}
+
 // FUNCTION: recordHostileSeen
 // Adds a monster to what the colony knows about this dungeon —
 // which is what makes the destination briefing fill in over time.

@@ -10,6 +10,10 @@
 
 loadFromLocalStorage();
 
+// Class levels and live classes (systems/classchange.js). Needs the
+// loaded save, so it runs here rather than when the file loads.
+setupClassLevels(state);
+
 // Overlay anything authored in the in-game editor onto the base
 // data. Must run AFTER the save loads (that's where it lives)
 // and BEFORE the first render.

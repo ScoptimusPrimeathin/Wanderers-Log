@@ -1415,8 +1415,18 @@ function checkCombatEnd(state, log) {
       // A boss records its defeat as a world flag, which is what
       // opens whatever it was standing in front of.
       if (monsters[e.monsterId].isBoss && !state.arenaRematch) {
+        const firstTime = state.flags[e.monsterId + "Felled"] !== true;
         state.flags[e.monsterId + "Felled"] = true;
         record(`${e.name} is down. Whatever it was keeping you from is open.`);
+        // v119: a boss's first defeat can carry a guaranteed drop
+        // (the Thornwarden's is the first promotion medal).
+        if (firstTime && monsters[e.monsterId].firstKillDrops) {
+          monsters[e.monsterId].firstKillDrops.forEach((itemId) => {
+            state.inventory.push(itemId);
+            haul.items[itemId] = (haul.items[itemId] || 0) + 1;
+            record(`Recovered a ${items[itemId].name}.`);
+          });
+        }
       }
       const loot = rollLoot(state, e.monsterId);
       loot.items.forEach((entry) => {

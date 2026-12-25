@@ -26,7 +26,7 @@ function renderPartyScreen() {
     };
     const xpP = getXpProgress(state, npcId);
     let body = bar("Health", getNpcHp(state, npcId), getMaxHp(state, npcId), "auto", "heart")
-      + bar("Experience", xpP.current, xpP.need, "", "star");
+      + (xpP.capped ? "" : bar("Experience", xpP.current, xpP.need, "", "star"));
     let chips = tag(describeRelationship(state, npcId), "accent", "chain")
       + tag("Level " + getNpcLevel(state, npcId), "", "star");
     const work = getAllWork(state).find((w) => w.worker === npcId);
@@ -34,7 +34,7 @@ function renderPartyScreen() {
     return `<div class="card${isInParty(state, npcId) ? "" : ""}" data-action="open:${npcId}">
       <div class="card-head">
         <span class="card-title">${icon("person")}${esc(npcs[npcId].name)}</span>
-        <span class="card-meta">${esc(classes[npcs[npcId].classId].name)}</span>
+        <span class="card-meta">${esc(classes[npcs[npcId].classId].name)} ${getActiveClassLevel(state, npcId)}</span>
       </div>
       <div class="card-body">${body}</div>
       <div class="card-foot">${chips}</div>
@@ -69,9 +69,9 @@ function renderPartyScreen() {
     { label: "Constitution", meta: "how they're holding up", icon: "heart", action: "toWell" },
     { label: "Bonds", meta: "who trusts whom", icon: "chain", action: "toBonds" }
   ];
-  if (getBuildingLevel(state, "townHall") >= 1) {
-    hubTiles.push({ label: "Trades", meta: "change a calling", icon: "hammer", action: "toClass" });
-  }
+  // v119: always here. Promotion is how people grow, so it can't
+  // wait on the town hall.
+  hubTiles.push({ label: "Classes", meta: "switch, promote", icon: "hammer", action: "toClass" });
   // Two to a row; an odd one out spans the row instead of leaving a gap.
   if (hubTiles.length % 2 === 1) hubTiles[hubTiles.length - 1].wide = true;
 
@@ -102,7 +102,7 @@ function renderCharacterSheet() {
   const handlers = {};
 
   const facts = [
-    ["Job", npc.jobTitle || cls.name, "person"],
+    ["Class", `${cls.name} ${getActiveClassLevel(state, npcId)}`, "person"],
     ["Pronouns", npc.pronouns || "—", "person"],
     ["Age", describeAge(state, npcId), "clock"],
     ["Level", String(getNpcLevel(state, npcId)), "star"],
@@ -170,7 +170,7 @@ function renderCharacterSheet() {
   const xp = getXpProgress(state, npcId);
   html += panel("Condition",
     bar("Health", getNpcHp(state, npcId), getMaxHp(state, npcId), "auto", "heart")
-    + bar(`Toward level ${xp.level + 1}`, xp.current, xp.need, "", "star")
+    + (xp.capped ? "" : bar(`Toward ${cls.name} ${xp.level + 1}`, xp.current, xp.need, "", "star"))
     + `<div class="stat-grid">${statCells}</div>`,
     "heart");
 
